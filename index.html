@@ -422,7 +422,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=2"></script>
-<script src="chart-core.js?v=43"></script>
+<script src="chart-core.js?v=44"></script>
 <script>
 "use strict";
 const RAW="https://raw.githubusercontent.com/BayTek1982/coin-scanner/gz-data/";
@@ -600,6 +600,7 @@ function resetView(){const n=S.k.length,w=Math.min(n,innerWidth<700?90:160);S.vi
 // Rechter Rand: Beschriftungen nur festhalten, solange die letzte Kerze sichtbar ist (sonst wandern sie mit dem Chart weg wie in TradingView)
 const liveEdge=()=>!!L&&L.X(S.k.length-1)<=L.pw+40;
 // ---------- Einzel-Kacheln: Teile von BPS, BSI und BFT einzeln einschalten, ohne den ganzen Indikator ----------
+if(!LS("blcSkOff1")){if(S.cfg.sk)S.cfg.sk.on=false;LS("blcSkOff1",1);save()} // SK-System war ohne Kachel immer an
 const SOLO={pK:{m:"bps",t:"Kerzenmuster",ic:"KM",set:{mK:true}},pC:{m:"bps",t:"Chart-Pattern",ic:"CP",set:{mC:true}},pT:{m:"bps",t:"Trendlinien",ic:"TL",set:{mT:true}},pS:{m:"bps",t:"S/R-Zonen",ic:"S/R",set:{mS:true}},
   pR:{m:"bps",t:"Seitwärtskasten",ic:"▭↔",set:{mR:true}},pH:{m:"bps",t:"HTF-Level",ic:"HTF",set:{mH:true}},pV:{m:"bps",t:"Volumenprofil-Level",ic:"VPL",set:{mV:true}},pM:{m:"bps",t:"MTF-Trendlinien",ic:"MTF",set:{mM:true}},
   sB:{m:"bsi",t:"Bias-Tabelle",ic:"BIAS",set:{mBias:true}},sI:{m:"bsi",t:"Intermarket",ic:"IM",set:{imOn:true}},
@@ -1072,7 +1073,7 @@ function msDel(){const ids=new Set(S.msel),lk=S.dw.filter(d=>ids.has(d.id)&&d.lo
   toast(`${n} Zeichnung${n===1?"":"en"} gelöscht${lk?` · ${lk} gesperrte bleib${lk===1?"t":"en"} stehen`:""} · Strg+Z holt sie zurück`)}
 function dispDw(){const F=S.F;if(S.dwHide&&S.posHide)return[];const lt=S.k.length?S.k[S.k.length-1].t:0;let src=S.dwHide?S.dw.filter(d=>d.type==="pos"):S.posHide?S.dw.filter(d=>d.type!=="pos"):S.dw;if(window.dwVis)src=src.filter(d=>dwVis(d)||d===S.pend);src=src.filter(d=>!d.hide);
   // „an letzte Kerze“: der rechte Punkt läuft mit der neuesten Kerze mit
-  if(lt)src=src.map(d=>d.live!=null&&d.pts[d.live]?{...d,pts:d.pts.map((q,i)=>i===d.live?{t:lt,p:q.p}:q)}:d);if(F===1)return src;return src.map(d=>({...d,pts:d.pts.map(q=>({t:q.t,p:q.p*F})),tp:d.tp!=null?d.tp*F:d.tp,sl:d.sl!=null?d.sl*F:d.sl,off:d.off!=null?d.off*F:d.off}))}
+if(F===1)return src;return src.map(d=>({...d,pts:d.pts.map(q=>({t:q.t,p:q.p*F})),tp:d.tp!=null?d.tp*F:d.tp,sl:d.sl!=null?d.sl*F:d.sl,off:d.off!=null?d.off*F:d.off}))}
 function toPt(x,y){const k=S.k,i=Math.round(S.view.from+x/L.cw-0.5);let t=CC.idxT(k,S.view.from+x/L.cw-0.5,S.tf),p=L.P(y);
   if(S.mag&&i>=0&&i<k.length){const lim=[0,10,20,36,60,1e9][+S.mag]||36;let best=null;[k[i].o,k[i].h,k[i].l,k[i].c].forEach(v=>{const d=Math.abs(L.Y(v)-y);if(d<lim&&(!best||d<best.d))best={d,v}});if(best){p=best.v;t=k[i].t}}
   return{t,p:p/S.F}}
@@ -1110,7 +1111,7 @@ function dwMove(x,y,pressed){if(!L)return false;
     else if(o.type==="hl"){d.pts=[{t:o.pts[0].t,p:pt.p}]}
     // Seiten- und Eck-Griffe (Rechteck & Co.): nur Breite, nur Höhe oder die freie Ecke ziehen
     else if(typeof g.h==="string"&&/^(x0|x1|y0|y1|c01|c10)$/.test(g.h)&&d.pts.length>1){const a=d.pts[0],b=d.pts[1];if(g.h==="x0")a.t=pt.t;else if(g.h==="x1")b.t=pt.t;else if(g.h==="y0")a.p=pt.p;else if(g.h==="y1")b.p=pt.p;else if(g.h==="c01"){a.t=pt.t;b.p=pt.p}else{b.t=pt.t;a.p=pt.p}}
-    else{d.pts[g.h]=pt;if(d.live===g.h&&g.moved)delete d.live}
+    else d.pts[g.h]=pt;
     // Fadenkreuz geht beim Ziehen mit (waagerechte Linie + Preis rechts auf der Höhe des gezogenen Punkts), damit man sieht, auf welcher Ebene man gerade ist
     if(g.moved)S.cross=g.h==null?{x,y}:snapCross(x,y);
     paint();return true}
@@ -1124,8 +1125,8 @@ function renderEbar(){const b=$("ebar"),d=S.dw.find(z=>z.id===S.sel);if(!d){b.hi
   if(b.dataset.id===d.id&&b.dataset.t===d.type)return;b.dataset.id=d.id;b.dataset.t=d.type;
   const names=DWN;
   const noCol=["pos","measure","prange","drange"].includes(d.type),dash=!["pos","measure","prange","drange","text","vl","note","vpr","plabel","aup","adn"].includes(d.type);
-  b.innerHTML=`<b>${names[d.type]||""}</b><button data-e="cfg" title="Alle Einstellungen: Stil, Koordinaten, Sichtbarkeit, Vorlage (auch per Doppelklick auf die Zeichnung)">⚙</button>${!noCol?`<input type="color" data-e="col" value="${/^#[0-9a-f]{6}$/i.test(d.col)?d.col:"#f0a33a"}" title="Farbe"><select data-e="w" title="Stärke">${[1,2,3,4].map(n=>`<option ${+d.w===n?"selected":""}>${n}</option>`).join("")}</select>`:""}${dash?`<select data-e="ds" title="Linienart"><option value="s" ${!d.ds||d.ds==="s"?"selected":""}>━ durchgezogen</option><option value="d" ${d.ds==="d"?"selected":""}>╍ gestrichelt</option><option value="p" ${d.ds==="p"?"selected":""}>┈ gepunktet</option></select>`:""}${d.type==="tl"?`<label><input type="checkbox" data-e="ext" ${d.ext?"checked":""}> verlängern</label>`:""}${d.type==="fib"&&d.pts.length>1?`<label title="Der rechte Punkt springt auf die letzte Kerze und läuft danach mit jeder neuen Kerze mit"><input type="checkbox" data-e="live" ${d.live!=null?"checked":""}> ⇥ an letzte Kerze</label>`:""}${d.type==="rect"?`<label title="Gestrichelte Linie in der Mitte des Rechtecks"><input type="checkbox" data-e="mid" ${d.mid!==false?"checked":""}> Mittellinie</label>`:""}${["tl","hl","ray"].includes(d.type)?`<label title="Meldung, wenn der Kurs die Linie kreuzt"><input type="checkbox" data-e="alarm" ${d.alarm?"checked":""}> 🔔 Alarm</label>`:""}${d.type==="text"?`<button data-e="txt">Text ändern</button>`:""}${DWT[d.type]?`<button data-e="tpl0" title="Gemerkte Farbe/Stärke/Linienart für dieses Werkzeug vergessen (wieder Standard)">↺ Vorlage</button>`:""}<label title="Gesperrt = nicht verschiebbar"><input type="checkbox" data-e="lock" ${d.lock?"checked":""}> 🔒</label><button data-e="copy" title="Kopie daneben anlegen">⧉ Kopieren</button><button data-e="del" title="Löschen (Entf)">🗑 Löschen</button>`}
-$("ebar").addEventListener("input",e=>{const d=S.dw.find(z=>z.id===S.sel);if(!d)return;const k=e.target.dataset.e;if(k==="col"){d.col=e.target.value;dwtSet(d,"col")}if(k==="w"){d.w=+e.target.value;dwtSet(d,"w")}if(k==="ext")d.ext=e.target.checked;if(k==="mid"){if(e.target.checked)delete d.mid;else d.mid=false}if(k==="live"){if(e.target.checked&&S.k.length){const i=d.pts[1].t>=d.pts[0].t?1:0;d.live=i;d.pts[i]={t:S.k[S.k.length-1].t,p:d.pts[i].p};toast("Fib läuft jetzt mit der letzten Kerze mit")}else delete d.live}if(k==="alarm"){d.alarm=e.target.checked;if(d.alarm&&window.alPerm)alPerm();toast(d.alarm?"🔔 Alarm aktiv – meldet, wenn der Kurs die Linie kreuzt":"Alarm aus")}if(k==="ds"){d.ds=e.target.value;dwtSet(d,"ds")}if(k==="lock")d.lock=e.target.checked;saveDw();paint()});
+  b.innerHTML=`<b>${names[d.type]||""}</b><button data-e="cfg" title="Alle Einstellungen: Stil, Koordinaten, Sichtbarkeit, Vorlage (auch per Doppelklick auf die Zeichnung)">⚙</button>${!noCol?`<input type="color" data-e="col" value="${/^#[0-9a-f]{6}$/i.test(d.col)?d.col:"#f0a33a"}" title="Farbe"><select data-e="w" title="Stärke">${[1,2,3,4].map(n=>`<option ${+d.w===n?"selected":""}>${n}</option>`).join("")}</select>`:""}${dash?`<select data-e="ds" title="Linienart"><option value="s" ${!d.ds||d.ds==="s"?"selected":""}>━ durchgezogen</option><option value="d" ${d.ds==="d"?"selected":""}>╍ gestrichelt</option><option value="p" ${d.ds==="p"?"selected":""}>┈ gepunktet</option></select>`:""}${d.type==="tl"?`<label><input type="checkbox" data-e="ext" ${d.ext?"checked":""}> verlängern</label>`:""}${d.type==="fib"&&d.pts.length>1?`<label title="Die Fib-Linien laufen ab dem 0-Punkt bis zur letzten Kerze und wandern mit jeder neuen Kerze mit – egal in welche Richtung die Fib gezogen ist"><input type="checkbox" data-e="live" ${d.live!=null?"checked":""}> ⇥ bis letzte Kerze</label>`:""}${d.type==="rect"?`<label title="Gestrichelte Linie in der Mitte des Rechtecks"><input type="checkbox" data-e="mid" ${d.mid!==false?"checked":""}> Mittellinie</label>`:""}${["tl","hl","ray"].includes(d.type)?`<label title="Meldung, wenn der Kurs die Linie kreuzt"><input type="checkbox" data-e="alarm" ${d.alarm?"checked":""}> 🔔 Alarm</label>`:""}${d.type==="text"?`<button data-e="txt">Text ändern</button>`:""}${DWT[d.type]?`<button data-e="tpl0" title="Gemerkte Farbe/Stärke/Linienart für dieses Werkzeug vergessen (wieder Standard)">↺ Vorlage</button>`:""}<label title="Gesperrt = nicht verschiebbar"><input type="checkbox" data-e="lock" ${d.lock?"checked":""}> 🔒</label><button data-e="copy" title="Kopie daneben anlegen">⧉ Kopieren</button><button data-e="del" title="Löschen (Entf)">🗑 Löschen</button>`}
+$("ebar").addEventListener("input",e=>{const d=S.dw.find(z=>z.id===S.sel);if(!d)return;const k=e.target.dataset.e;if(k==="col"){d.col=e.target.value;dwtSet(d,"col")}if(k==="w"){d.w=+e.target.value;dwtSet(d,"w")}if(k==="ext")d.ext=e.target.checked;if(k==="mid"){if(e.target.checked)delete d.mid;else d.mid=false}if(k==="live"){if(e.target.checked){d.live=1;toast("Fib-Linien laufen ab 0 bis zur letzten Kerze mit")}else delete d.live}if(k==="alarm"){d.alarm=e.target.checked;if(d.alarm&&window.alPerm)alPerm();toast(d.alarm?"🔔 Alarm aktiv – meldet, wenn der Kurs die Linie kreuzt":"Alarm aus")}if(k==="ds"){d.ds=e.target.value;dwtSet(d,"ds")}if(k==="lock")d.lock=e.target.checked;saveDw();paint()});
 $("ebar").addEventListener("click",e=>{const k=e.target.dataset&&e.target.dataset.e,d=S.dw.find(z=>z.id===S.sel);if(!d)return;
   if(k==="cfg"){if(window.dwDlgOpen)dwDlgOpen(d);return}
   if(k==="tpl0"){delete DWT[d.type];LS("blcDwT",DWT);$("ebar").dataset.id="";paint();toast("Vorlage zurückgesetzt – neue Zeichnungen wieder im Standard");return}
@@ -1422,7 +1423,7 @@ ALL.bod={k:"bod",t:"OI & Delta Monitor",d:"Open Interest, Volumen-Delta und CVD 
   ["Hitze (Kurs / 20-Wochen-Schnitt)","Früher „Blasen-Risiko“. Säulen ab 1,0, Farbzonen, Tabelle, Kerzen einfärben. Ohne Alarme.",["heat"],1],
   ["OI & Delta Monitor V1.8","Open Interest, ΔOI, Volumen-Delta, CVD und die Tabelle mit Fazit. Ohne Alarme.",["bod"],1]];
  const neu=G.map(([g,note,ks,pan])=>({g,note,own:1,pan:!!pan,items:ks.map(k=>ALL[k])}));
- neu.push({g:"Standard",items:["vol","rsi","bb","macd","dfib","lsob","vp","ma1","ma2","ma3","vwap","fib","ms","gz","fvg","ob","boxes","jra"].map(k=>ALL[k])});
+ neu.push({g:"Standard",items:["vol","rsi","bb","macd","dfib","lsob","vp","ma1","ma2","ma3","vwap","fib","sk","ms","gz","fvg","ob","boxes","jra"].map(k=>ALL[k])});
  SCHEMA.splice(0,SCHEMA.length,...neu)}
 
 function pInput(key,p){const v=S.cfg[key][p.k],id=`${key}.${p.k}`;
@@ -1438,7 +1439,7 @@ function renderDlg(){const c=S.cfg,Q=normQ($("indSrch").value);let h=Q?"":`<div 
   const pivH=`<div class="grp"><div class="label">Pivot-Länge (Hochs/Tiefs)</div><div class="it"><div class="pr"><label><input type="checkbox" data-p="pivot.auto" ${c.pivot.auto?"checked":""}> automatisch je Zeitrahmen (5m 5 · 15m 10 · 30m 5 · 1H 7 · 2H 10 · 4H 14 · 12H 12 · 1D 12 · 1W 15)</label><label>fest <input type="number" data-p="pivot.len" value="${c.pivot.len}" min="2" max="50"></label></div></div></div>`;
   if(Q)h="";
   // Übersicht als Kacheln (wie das Werkzeug-Fenster): Antippen schaltet ein/aus, ⚙ öffnet die Einstellungen dieses Indikators
-  const IC={bsi:"BSI",bwi:"BWI",bps:"BPS",bft:"BFT",risk:"0–1",heat:"🔥",bod:"OI",vol:"▮▯▮",vp:"▥",ma1:"MA 1",ma2:"MA 2",ma3:"MA 3",boxes:"▭",dfib:"dFib",lsob:"LSOB"};
+  const IC={sk:"SK",bsi:"BSI",bwi:"BWI",bps:"BPS",bft:"BFT",risk:"0–1",heat:"🔥",bod:"OI",vol:"▮▯▮",vp:"▥",ma1:"MA 1",ma2:"MA 2",ma3:"MA 3",boxes:"▭",dfib:"dFib",lsob:"LSOB"};
   const tile=(gi,it,on,name)=>`<div class="ic${on?" on":""}" ${it?`data-ti="${it.k}"`:`data-tg="${gi}"`} title="${esc(name)} – antippen = ${on?"aus":"ein"}schalten"><b class="dot"></b><button type="button" class="gear" data-tset="${gi}${it?":"+it.k:""}" title="Einstellungen" aria-label="Einstellungen ${esc(name)}">⚙</button><i>${esc(it?(IC[it.k]||it.k.toUpperCase().slice(0,5)):(IC[SCHEMA[gi].items[0].k]||"★"))}</i><span>${esc(name)}</span></div>`;
   if(!Q&&!IVW){const PANK=["vol","rsi","macd"],sec=(t,x)=>x?`<div class="grp"><div class="label">${t}</div><div class="indT">${x}</div></div>`:"";let hi="",hp="",hs="";
     SCHEMA.forEach((g,gi)=>{if(!g.items.length)return;if(g.own){const x=tile(gi,null,g.items.some(it=>!it.always&&c[it.k].on),g.g.replace(/ \(.*$/,""));if(g.pan)hp+=x;else hi+=x}

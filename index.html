@@ -411,7 +411,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=2"></script>
-<script src="chart-core.js?v=41"></script>
+<script src="chart-core.js?v=42"></script>
 <script>
 "use strict";
 const RAW="https://raw.githubusercontent.com/BayTek1982/coin-scanner/gz-data/";
@@ -491,7 +491,7 @@ async function exK(A,sym,tf,limit,endTime){if(CTF[tf]){const c=CTF[tf];return ct
 function kFetch(sym,tf,limit,endTime){const A=EX.src(S.src);if(A)return exK(A,sym,tf,limit,endTime);return S.src==="OKX Perp"?okxK(sym,tf,Math.min(limit,1000),endTime):binK(sym,tf,limit,endTime)}
 // Echte Aktie / echter Index zu einem Kürzel aus dem Coin-Scanner (stündliche Yahoo-Daten): „MCD“ → MCD, „068270“ → 068270.KS, „SAP“ → SAP.DE
 let STK=null;
-function stockOf(sym){if(!sym)return null;if(!STK){STK={};for(const x of S.list.a){const b=String(x.s).replace(/\..*$/,"").replace(/[^A-Za-z0-9]/g,"").toUpperCase();if(!STK[b]||/^\w+$/.test(x.s))STK[b]=x;STK[String(x.s).toUpperCase()]=x}}return STK[String(sym).toUpperCase()]||null}
+function stockOf(sym){if(!sym)return null;if(!STK){STK={};for(const x of S.list.a){if(x.g&&x.g.includes("cx")){STK[String(x.s).toUpperCase()]=x;continue}const b=String(x.s).replace(/\..*$/,"").replace(/[^A-Za-z0-9]/g,"").toUpperCase();if(!STK[b]||/^\w+$/.test(x.s))STK[b]=x;STK[String(x.s).toUpperCase()]=x}}return STK[String(sym).toUpperCase()]||null}
 // Ausgeschriebener Name zu einem Kürzel: Coin (feste Liste, CoinGecko), Markt einer Börse (Forex/Index …) oder Aktie
 function symName(sym,mkt){if(!sym)return"";if(mkt==="a"){const x=stockOf(sym);return x&&x.n||""}const e=S.list.k.find(x=>x.s===sym);
   return(e&&e.nm)||CNAME[sym]||GECKO[sym]||(window.wlCoinName&&wlCoinName(sym))||(stockOf(sym)||{}).n||""}
@@ -501,7 +501,7 @@ async function loadList(){const A=EX.get(S.ex);
     S.list.k=(j.data||[]).filter(x=>/-USDT-SWAP$/.test(x.instId)).map(x=>({s:x.instId.slice(0,-10),n:"Perp",ex:"okx",v:+x.volCcy24h*+x.last})).sort((a,b)=>b.v-a.v)}catch(e){}
   if((!A&&S.ex!=="okx")||!S.list.k.length)try{const t=await getJSON("https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI");
     S.list.k=t.filter(x=>/USDT$/.test(x.symbol)&&+x.closeTime>Date.now()-2*864e5).map(x=>({s:x.symbol.slice(0,-4),n:"",ex:"bin",v:+x.quoteVolume})).filter(x=>!/^(USDC|FDUSD|TUSD|USDP|DAI|EUR|BUSD|USD1)$/.test(x.s)).sort((a,b)=>b.v-a.v)}catch(e){}
-  try{const j=await getJSON(RAW+"gz_1d.json?t="+Math.floor(Date.now()/36e5),40000);S.list.a=(j.items||[]).map(x=>({s:x.y,n:x.n,c:x.c,p:Array.isArray(x.m)&&x.m.length?+x.m[x.m.length-1]:null,ch:typeof x.ch==="number"?x.ch:null}));STK=null;if(typeof legend==="function")try{legend()}catch(e){}}catch(e){}}
+  try{const j=await getJSON(RAW+"gz_1d.json?t="+Math.floor(Date.now()/36e5),40000);S.list.a=(j.items||[]).map(x=>({s:x.y,n:x.n,c:x.c,g:Array.isArray(x.g)?x.g:[],p:Array.isArray(x.m)&&x.m.length?+x.m[x.m.length-1]:null,ch:typeof x.ch==="number"?x.ch:null}));STK=null;if(typeof legend==="function")try{legend()}catch(e){}}catch(e){}}
 async function klines(){const s=S.sym,tf=S.tf;
   if(S.mkt==="k"){const A=EX.get(S.ex);
     // gewählte Börse zuerst; liefert sie nichts, auf OKX bzw. Binance ausweichen (mit Hinweis)
@@ -510,7 +510,7 @@ async function klines(){const s=S.sym,tf=S.tf;
     for(const x of order){try{const k=x==="okx"?await okxK(s,tf,1000):await binK(s,tf,1000);if(k.length)return{src:x==="okx"?"OKX Perp":"Binance",k}}catch(e){}}
     throw new Error(`${s}/USDT wurde bei OKX (Perpetual) und Binance nicht gefunden.`)}
   const j=await getJSON(RAW+"c/"+s.replace(/[^A-Za-z0-9.\-]/g,"_")+".json?t="+Math.floor(Date.now()/3e5));
-  const rows=j[tf]||[];if(!rows.length)throw new Error(`Keine ${TFLAB[tf]}-Daten für ${s}.`);
+  const rows=j[tf]||[];if(!rows.length)throw new Error(j["1d"]?`${s}: nur Tages- und Wochenkerzen (1D, 1W) – bitte 1D wählen.`:`Keine ${TFLAB[tf]}-Daten für ${s}.`);
   return{src:"Yahoo (stündlich)",k:rows.map(r=>({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]||0}))}}
 // ---------- Risiko & Hitze (Daten aus dem Coin-Scanner, täglich per GitHub Actions) ----------
 const HB=()=>Math.floor(Date.now()/36e5);let RIDX=null,SRIDX=null;const LONG={};
@@ -601,13 +601,13 @@ function xcfg(m){const c=S.cfg[m],so=S.cfg.solo;if(!c||c.on||!so||!SOLOOFF[m])re
 const soloOn=k=>{const d=SOLO[k],c=S.cfg[d.m];return c.on?Object.keys(d.set).every(p=>c[p]===true)&&(d.m!=="bsi"||c.view==="eigen"||!("mBias"in d.set)):!!S.cfg.solo[k]};
 function soloToggle(k){const d=SOLO[k],c=S.cfg[d.m];if(c.on){const on=soloOn(k);for(const p in d.set)c[p]=!on}else S.cfg.solo[k]=!S.cfg.solo[k];save();const sc=$("side").scrollTop;refreshExt().then(()=>{recompute();renderDlg();$("side").scrollTop=sc})}
 // ---------- Jens Rabe Academy – Indicator 1 (JRA 1): Durchschnitte, D-Days (nur 1D), Climax (nur 1W), 52-Wochen-Hoch/Tief, Zähler über/unter EMA 21 ----------
-const JR={key:"",R:null};
-function jraCalc(){const k=S.k,n=k.length,key=S.kKey+"|"+S.tf+"|"+n+"|"+(n?k[n-1].c:0);if(JR.key===key)return JR.R;JR.key=key;JR.R=null;if(n<30)return null;
+const JR={key:"",R:null};const JRK=["e10","e21","s30","s40","s50","s150","s200"];
+function jraCalc(){const k=S.k,n=k.length,jc=S.cfg.jra,key=S.kKey+"|"+S.tf+"|"+n+"|"+(n?k[n-1].c:0)+"|"+JRK.map(q=>jc[q+"A"]+jc[q+"L"]).join();if(JR.key===key)return JR.R;JR.key=key;JR.R=null;if(n<30)return null;
   const cl=k.map(q=>q.c),ema=(a,l)=>{const o=new Array(a.length).fill(null),al=2/(l+1);let e=null,s=0;for(let i=0;i<a.length;i++){if(e==null){s+=a[i];if(i===l-1){e=s/l;o[i]=e}}else{e=al*a[i]+(1-al)*e;o[i]=e}}return o},
     sma=(a,l)=>{const o=new Array(a.length).fill(null);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=l)s-=a[i-l];if(i>=l-1)o[i]=s/l}return o};
-  const R={ma:{e10:ema(cl,10),e21:ema(cl,21),s30:sma(cl,30),s40:sma(cl,40),s50:sma(cl,50),s150:sma(cl,150),s200:sma(cl,200)},dd:[],bc:[],sc:[],ddN:null,up:0,dn:0};
+  const R={ma:{},dd:[],bc:[],sc:[],ddN:null,up:0,dn:0};JRK.forEach(q=>{const l=Math.max(1,Math.min(500,Math.round(+jc[q+"L"])||21));R.ma[q]=(jc[q+"A"]==="SMA"?sma:ema)(cl,l)});R.e21=ema(cl,21);
   // Zähler: wie viele Kerzen in Folge über bzw. unter der EMA 21
-  for(let i=0;i<n;i++){const e=R.ma.e21[i];if(e==null)continue;if(cl[i]>e){R.up++;R.dn=0}else{R.dn++;R.up=0}}
+  for(let i=0;i<n;i++){const e=R.e21[i];if(e==null)continue;if(cl[i]>e){R.up++;R.dn=0}else{R.dn++;R.up=0}}
   const day=S.tf==="1d",week=S.tf==="1w";
   if(day){// D-Day: Schluss mind. 0,2 % unter dem Vortag bei höherem Volumen – nur wenn die Vorwoche über der Wochen-EMA 21 geschlossen hat
     const wk=t=>Math.floor((t-3456e5)/6048e5),W=[];for(let i=0;i<n;i++){const w=wk(k[i].t);if(!W.length||W[W.length-1].w!==w)W.push({w,c:cl[i]});else W[W.length-1].c=cl[i]}
@@ -621,7 +621,9 @@ function jra52(){let d=S.tf==="1d"?S.k:null;if(!d&&typeof bfHK==="function"){d=b
   if(!d||d.length<2)return null;let hh=-Infinity,ll=Infinity;for(let i=Math.max(0,d.length-260);i<d.length;i++){if(d[i].h>hh)hh=d[i].h;if(d[i].l<ll)ll=d[i].l}return{h:hh,l:ll}}
 function jraPaint(th){const c=S.cfg.jra;if(!c||!c.on||!L||S.k.length<30)return;const R=jraCalc();if(!R)return;const k=S.k,n=k.length,last=n-1,X=L.X,Y=L.Y,i0=Math.max(0,L.i0||0),i1=Math.min(last,L.i1==null?last:L.i1),dark=th.bg&&parseInt(th.bg.slice(1,3),16)<128,ink=dark?"#e7ecf3":"#000000";
   ctx.save();ctx.beginPath();ctx.rect(0,0,L.pw,L.mainH);ctx.clip();ctx.setLineDash([]);
-  [["e10",ink],["e21","#4caf50"],["s30","#2962ff"],["s40","#ffeb3b"],["s50","#ff9800"],["s150","#9c27b0"],["s200","#f23645"]].forEach(([key,col])=>{if(!c[key])return;const a=R.ma[key];ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();let on=false;for(let i=Math.max(0,i0-1);i<=i1;i++){if(a[i]==null){on=false;continue}const x=X(i),y=Y(a[i]);if(on)ctx.lineTo(x,y);else{ctx.moveTo(x,y);on=true}}ctx.stroke()});
+  const lbs=[];JRK.forEach(key=>{if(!c[key])return;let col=/^#[0-9a-f]{6}$/i.test(c[key+"C"])?c[key+"C"]:"#888888";if(col.toLowerCase()==="#000000"&&dark)col=ink;const a=R.ma[key];{let j=Math.min(last,i1);while(j>0&&a[j]==null)j--;if(a[j]!=null)lbs.push({y:Y(a[j]),t:(c[key+"A"]==="SMA"?"SMA ":"EMA ")+c[key+"L"],col})}ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();let on=false;for(let i=Math.max(0,i0-1);i<=i1;i++){if(a[i]==null){on=false;continue}const x=X(i),y=Y(a[i]);if(on)ctx.lineTo(x,y);else{ctx.moveTo(x,y);on=true}}ctx.stroke()});
+  // Beschriftung am rechten Ende jeder Linie, überlappungsfrei untereinander
+  if(c.lbl!==false&&lbs.length){ctx.font='700 10px "JetBrains Mono",monospace';ctx.textBaseline="middle";ctx.textAlign="left";lbs.sort((a,b)=>a.y-b.y);let py=-1e9;const lx=Math.min(L.pw-70,X(Math.min(last,i1))+(c.dday&&(R.up||R.dn)&&i1>=last?118:6));lbs.forEach(o=>{const y=Math.max(o.y,py+12);py=y;const tw=ctx.measureText(o.t).width;ctx.fillStyle=th.bg;ctx.globalAlpha=.75;ctx.fillRect(lx-2,y-6,tw+4,12);ctx.globalAlpha=1;ctx.fillStyle=o.col;ctx.fillText(o.t,lx,y)})}
   ctx.font='700 11px "JetBrains Mono",monospace';ctx.textAlign="center";ctx.textBaseline="middle";const mark=(arr,ch,col,top)=>arr.forEach(i=>{if(i<i0||i>i1)return;ctx.fillStyle=col;ctx.fillText(ch,X(i),top?Y(k[i].h)-9:Y(k[i].l)+10)});
   if(c.dday)mark(R.dd,"D",ink,true);if(c.clx){mark(R.bc,"B","#f23645",true);mark(R.sc,"S","#4caf50",false)}
   if(c.w52){const w=jra52();if(w){const xa=X(Math.max(0,last-40)),xb=X(last);[[w.h,"#f23645"],[w.l,"#4caf50"]].forEach(([p,col])=>{const y=Y(p);ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xa,y);ctx.lineTo(xb,y);ctx.stroke()})}}
@@ -819,7 +821,7 @@ const up=e=>{ptrs.delete(e.pointerId);clearTimeout(holdT);
   if(MS){if(!MS.moved){const h=msHits({x0:MS.x0-2,x1:MS.x0+2,y0:MS.y0-2,y1:MS.y0+2}).pop();if(h!=null)S.msel=S.msel.includes(h)?S.msel.filter(z=>z!==h):S.msel.concat(h)}MS=null;msBar();paint();return}
   if(PLC&&PLC.g){const g=PLC.g;PLC.g=null;if(!g.moved&&e.type==="pointerup")plcTap();if(!ptrs.size)drag=null;return}
   if(drag&&drag.xl){if(!drag.moved){S.xLock=false;S.cross=null;lastTap=null;paint()}if(!ptrs.size)drag=null;return}
-  if(drag&&drag.locked){if(!ptrs.size)drag=null;return}if(drag&&drag.sub&&drag.moved)LS("blcPO",S.paneO);if(paneUp()){cv.style.cursor="crosshair";return}if(dwUp(e.offsetX,e.offsetY))return;if(ptrs.size<2)pinch=null;if(drag&&!drag.moved&&drag.touch&&!drag.axis){const now=Date.now();
+  if(drag&&drag.locked){if(!ptrs.size)drag=null;return}if(drag&&drag.sub&&drag.moved)LS("blcPO",S.paneO);if(paneUp()){cv.style.cursor="crosshair";return}if(dwUp(e.offsetX,e.offsetY))return;if(ptrs.size<2)pinch=null;if(TSEL!=null&&drag&&!drag.moved&&drag.touch){S.sel=TSEL;TSEL=null;lastTap=null;S.cross=null;paint();if(!ptrs.size)drag=null;return}TSEL=null;if(drag&&!drag.moved&&drag.touch&&!drag.axis){const now=Date.now();
     if(lastTap&&now-lastTap.t<380&&Math.abs(lastTap.x-e.offsetX)<35&&Math.abs(lastTap.y-e.offsetY)<35){lastTap=null;tapDbl=now;S.cross=null;if(!dblAt(e.offsetX,e.offsetY))resetView();paint()}
     else{lastTap={t:now,x:e.offsetX,y:e.offsetY};S.cross=S.cross?null:{x:e.offsetX,y:e.offsetY};paint()}}if(!ptrs.size)drag=null};
 cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
@@ -936,7 +938,7 @@ function dwtSet(d,k){if(d.type==="pos")return;const t=DWT[d.type]||(DWT[d.type]=
 function dwClean(a){const col=/^#[0-9a-f]{6}$/i,num=v=>typeof v==="number"&&isFinite(v);if(!Array.isArray(a))return[];
   return a.filter(d=>d&&typeof d==="object"&&typeof d.type==="string"&&/^[a-z0-9]{1,10}$/.test(d.type)&&Array.isArray(d.pts)&&d.pts.length&&d.pts.length<=700&&d.pts.every(q=>q&&num(q.t)&&num(q.p))&&(d.type!=="pos"||(num(d.tp)&&num(d.sl)&&num(d.t2)))).slice(0,300).map(d=>{
     const o={id:String(d.id||"").replace(/[^a-z0-9]/gi,"").slice(0,12)||nid(),type:d.type,col:col.test(d.col)?d.col:"#f0a33a",w:Math.max(1,Math.min(4,Math.round(+d.w)||2)),pts:d.pts.map(q=>({t:q.t,p:q.p}))};
-    Object.assign(o,dwStyle(d));for(const k of["tp","sl","t2","off"])if(num(d[k]))o[k]=d[k];if(typeof d.text==="string")o.text=d.text.slice(0,80);for(const k of["ext","lock","alarm","alarmOnce"])if(d[k]===true)o[k]=true;if(d.mid===false)o.mid=false;return o})}
+    Object.assign(o,dwStyle(d));for(const k of["tp","sl","t2","off"])if(num(d[k]))o[k]=d[k];if(typeof d.text==="string")o.text=d.text.slice(0,80);for(const k of["ext","lock","alarm","alarmOnce"])if(d[k]===true)o[k]=true;if(d.mid===false)o.mid=false;if((d.live===0||d.live===1)&&o.pts[d.live])o.live=d.live;return o})}
 // Rückgängig / Wiederholen für Zeichnungen: jeder gespeicherte Stand kommt auf einen Stapel (je Coin, bis 60 Schritte, gilt bis zum Coin-Wechsel oder Neuladen)
 const UNDO={key:"",st:[],i:-1};
 function undoPush(){const j=JSON.stringify(S.dw),k=dwKey();if(UNDO.key!==k){UNDO.key=k;UNDO.st=[j];UNDO.i=0;return}if(UNDO.st[UNDO.i]===j)return;
@@ -982,7 +984,9 @@ function msBar(){let b=$("msBar");const n=S.msel.length;if(!n){if(b)b.remove();r
   b.innerHTML=`<span>${n} markiert</span><button type="button" data-m="del" title="Markierte Zeichnungen löschen (Entf)">🗑 Löschen</button><button type="button" data-m="x" title="Auswahl aufheben (Esc)">✕</button>`}
 function msDel(){const ids=new Set(S.msel),lk=S.dw.filter(d=>ids.has(d.id)&&d.lock).length,n=S.dw.filter(d=>ids.has(d.id)&&!d.lock).length;S.dw=S.dw.filter(d=>!ids.has(d.id)||d.lock);if(ids.has(S.sel))S.sel=null;S.msel=[];if(n)saveDw();msBar();paint();
   toast(`${n} Zeichnung${n===1?"":"en"} gelöscht${lk?` · ${lk} gesperrte bleib${lk===1?"t":"en"} stehen`:""} · Strg+Z holt sie zurück`)}
-function dispDw(){const F=S.F;if(S.dwHide&&S.posHide)return[];let src=S.dwHide?S.dw.filter(d=>d.type==="pos"):S.posHide?S.dw.filter(d=>d.type!=="pos"):S.dw;if(window.dwVis)src=src.filter(d=>dwVis(d)||d===S.pend);if(F===1)return src;return src.map(d=>({...d,pts:d.pts.map(q=>({t:q.t,p:q.p*F})),tp:d.tp!=null?d.tp*F:d.tp,sl:d.sl!=null?d.sl*F:d.sl,off:d.off!=null?d.off*F:d.off}))}
+function dispDw(){const F=S.F;if(S.dwHide&&S.posHide)return[];const lt=S.k.length?S.k[S.k.length-1].t:0;let src=S.dwHide?S.dw.filter(d=>d.type==="pos"):S.posHide?S.dw.filter(d=>d.type!=="pos"):S.dw;if(window.dwVis)src=src.filter(d=>dwVis(d)||d===S.pend);
+  // „an letzte Kerze“: der rechte Punkt läuft mit der neuesten Kerze mit
+  if(lt)src=src.map(d=>d.live!=null&&d.pts[d.live]?{...d,pts:d.pts.map((q,i)=>i===d.live?{t:lt,p:q.p}:q)}:d);if(F===1)return src;return src.map(d=>({...d,pts:d.pts.map(q=>({t:q.t,p:q.p*F})),tp:d.tp!=null?d.tp*F:d.tp,sl:d.sl!=null?d.sl*F:d.sl,off:d.off!=null?d.off*F:d.off}))}
 function toPt(x,y){const k=S.k,i=Math.round(S.view.from+x/L.cw-0.5);let t=CC.idxT(k,S.view.from+x/L.cw-0.5,S.tf),p=L.P(y);
   if(S.mag&&i>=0&&i<k.length){const lim=[0,10,20,36,60,1e9][+S.mag]||36;let best=null;[k[i].o,k[i].h,k[i].l,k[i].c].forEach(v=>{const d=Math.abs(L.Y(v)-y);if(d<lim&&(!best||d<best.d))best={d,v}});if(best){p=best.v;t=k[i].t}}
   return{t,p:p/S.F}}
@@ -1004,8 +1008,9 @@ function dwDown(x,y,ptype){if(S.tool==="demo"&&L&&x<=L.pw){demoStart(x,y);return
     S.dw.push(d);
     if(TWO.includes(t)){d.pts[1]={...pt};S.pend=d;S.dwd={mode:"new",x,y,moved:false}}else{S.tool=null;S.sel=d.id;saveDw();renderTools()}
     paint();return true}
-  const hit=hitDw(x,y);if(hit&&hit.d.lock){S.sel=hit.d.id;paint();return true}if(hit){S.sel=hit.d.id;S.dwd={id:hit.d.id,h:hit.h,start:pt,orig:JSON.parse(JSON.stringify(hit.d)),x,y,moved:false};paint();return true}
+  const hit=hitDw(x,y);TSEL=null;if(hit&&ptype==="touch"&&S.sel!==hit.d.id){TSEL=hit.d.id;return false}if(hit&&hit.d.lock){S.sel=hit.d.id;paint();return true}if(hit){S.sel=hit.d.id;S.dwd={id:hit.d.id,h:hit.h,start:pt,orig:JSON.parse(JSON.stringify(hit.d)),x,y,moved:false};paint();return true}
   if(S.sel){S.sel=null;paint()}return false}
+let TSEL=null; // Handy: angetippte, noch nicht gewählte Zeichnung (wird erst beim Loslassen ohne Bewegen gewählt)
 function lineP(d,t){const a=d.pts[0],b=d.pts[1];if(!b||b.t===a.t)return a.p;return a.p+(b.p-a.p)*(t-a.t)/(b.t-a.t)}
 function dwMove(x,y,pressed){if(!L)return false;
   if(S.tool==="demo"){if(pressed&&DEMO.on)demoAdd(x,y);cv.style.cursor="crosshair";return true}
@@ -1019,7 +1024,7 @@ function dwMove(x,y,pressed){if(!L)return false;
     else if(o.type==="hl"){d.pts=[{t:o.pts[0].t,p:pt.p}]}
     // Seiten- und Eck-Griffe (Rechteck & Co.): nur Breite, nur Höhe oder die freie Ecke ziehen
     else if(typeof g.h==="string"&&/^(x0|x1|y0|y1|c01|c10)$/.test(g.h)&&d.pts.length>1){const a=d.pts[0],b=d.pts[1];if(g.h==="x0")a.t=pt.t;else if(g.h==="x1")b.t=pt.t;else if(g.h==="y0")a.p=pt.p;else if(g.h==="y1")b.p=pt.p;else if(g.h==="c01"){a.t=pt.t;b.p=pt.p}else{b.t=pt.t;a.p=pt.p}}
-    else d.pts[g.h]=pt;
+    else{d.pts[g.h]=pt;if(d.live===g.h&&g.moved)delete d.live}
     // Fadenkreuz geht beim Ziehen mit (waagerechte Linie + Preis rechts auf der Höhe des gezogenen Punkts), damit man sieht, auf welcher Ebene man gerade ist
     if(g.moved)S.cross=g.h==null?{x,y}:snapCross(x,y);
     paint();return true}
@@ -1032,8 +1037,8 @@ function renderEbar(){const b=$("ebar"),d=S.dw.find(z=>z.id===S.sel);if(!d){b.hi
   if(b.dataset.id===d.id&&b.dataset.t===d.type)return;b.dataset.id=d.id;b.dataset.t=d.type;
   const names={tl:"Trendlinie",hl:"Horizontale Linie",ray:"Strahl",vl:"Vertikale Linie",rect:"Rechteck",text:"Text",fib:"Fibonacci",pos:"Position",measure:"Messen",chan:"Kanal",arrow:"Pfeil",ell:"Kreis",brush:"Pinsel",fibx:"Fib-Erweiterung",prange:"Preisbereich",drange:"Datumsbereich",abc:"Wellen 0-A-B-C",w5:"Impulswelle 1-5",info:"Info-Linie",note:"Sprechblase",vpr:"Volumenprofil",plabel:"Preis-Label",aup:"Pfeil nach oben",adn:"Pfeil nach unten",tri:"Dreieck"};
   const noCol=["pos","measure","prange","drange"].includes(d.type),dash=!["pos","measure","prange","drange","text","vl","note","vpr","plabel","aup","adn"].includes(d.type);
-  b.innerHTML=`<b>${names[d.type]||""}</b><button data-e="cfg" title="Alle Einstellungen: Stil, Koordinaten, Sichtbarkeit, Vorlage (auch per Doppelklick auf die Zeichnung)">⚙</button>${!noCol?`<input type="color" data-e="col" value="${/^#[0-9a-f]{6}$/i.test(d.col)?d.col:"#f0a33a"}" title="Farbe"><select data-e="w" title="Stärke">${[1,2,3,4].map(n=>`<option ${+d.w===n?"selected":""}>${n}</option>`).join("")}</select>`:""}${dash?`<select data-e="ds" title="Linienart"><option value="s" ${!d.ds||d.ds==="s"?"selected":""}>━ durchgezogen</option><option value="d" ${d.ds==="d"?"selected":""}>╍ gestrichelt</option><option value="p" ${d.ds==="p"?"selected":""}>┈ gepunktet</option></select>`:""}${d.type==="tl"?`<label><input type="checkbox" data-e="ext" ${d.ext?"checked":""}> verlängern</label>`:""}${d.type==="rect"?`<label title="Gestrichelte Linie in der Mitte des Rechtecks"><input type="checkbox" data-e="mid" ${d.mid!==false?"checked":""}> Mittellinie</label>`:""}${["tl","hl","ray"].includes(d.type)?`<label title="Meldung, wenn der Kurs die Linie kreuzt"><input type="checkbox" data-e="alarm" ${d.alarm?"checked":""}> 🔔 Alarm</label>`:""}${d.type==="text"?`<button data-e="txt">Text ändern</button>`:""}${DWT[d.type]?`<button data-e="tpl0" title="Gemerkte Farbe/Stärke/Linienart für dieses Werkzeug vergessen (wieder Standard)">↺ Vorlage</button>`:""}<label title="Gesperrt = nicht verschiebbar"><input type="checkbox" data-e="lock" ${d.lock?"checked":""}> 🔒</label><button data-e="copy" title="Kopie daneben anlegen">⧉ Kopieren</button><button data-e="del" title="Löschen (Entf)">🗑 Löschen</button>`}
-$("ebar").addEventListener("input",e=>{const d=S.dw.find(z=>z.id===S.sel);if(!d)return;const k=e.target.dataset.e;if(k==="col"){d.col=e.target.value;dwtSet(d,"col")}if(k==="w"){d.w=+e.target.value;dwtSet(d,"w")}if(k==="ext")d.ext=e.target.checked;if(k==="mid"){if(e.target.checked)delete d.mid;else d.mid=false}if(k==="alarm"){d.alarm=e.target.checked;if(d.alarm&&window.alPerm)alPerm();toast(d.alarm?"🔔 Alarm aktiv – meldet, wenn der Kurs die Linie kreuzt":"Alarm aus")}if(k==="ds"){d.ds=e.target.value;dwtSet(d,"ds")}if(k==="lock")d.lock=e.target.checked;saveDw();paint()});
+  b.innerHTML=`<b>${names[d.type]||""}</b><button data-e="cfg" title="Alle Einstellungen: Stil, Koordinaten, Sichtbarkeit, Vorlage (auch per Doppelklick auf die Zeichnung)">⚙</button>${!noCol?`<input type="color" data-e="col" value="${/^#[0-9a-f]{6}$/i.test(d.col)?d.col:"#f0a33a"}" title="Farbe"><select data-e="w" title="Stärke">${[1,2,3,4].map(n=>`<option ${+d.w===n?"selected":""}>${n}</option>`).join("")}</select>`:""}${dash?`<select data-e="ds" title="Linienart"><option value="s" ${!d.ds||d.ds==="s"?"selected":""}>━ durchgezogen</option><option value="d" ${d.ds==="d"?"selected":""}>╍ gestrichelt</option><option value="p" ${d.ds==="p"?"selected":""}>┈ gepunktet</option></select>`:""}${d.type==="tl"?`<label><input type="checkbox" data-e="ext" ${d.ext?"checked":""}> verlängern</label>`:""}${d.type==="fib"&&d.pts.length>1?`<label title="Der rechte Punkt springt auf die letzte Kerze und läuft danach mit jeder neuen Kerze mit"><input type="checkbox" data-e="live" ${d.live!=null?"checked":""}> ⇥ an letzte Kerze</label>`:""}${d.type==="rect"?`<label title="Gestrichelte Linie in der Mitte des Rechtecks"><input type="checkbox" data-e="mid" ${d.mid!==false?"checked":""}> Mittellinie</label>`:""}${["tl","hl","ray"].includes(d.type)?`<label title="Meldung, wenn der Kurs die Linie kreuzt"><input type="checkbox" data-e="alarm" ${d.alarm?"checked":""}> 🔔 Alarm</label>`:""}${d.type==="text"?`<button data-e="txt">Text ändern</button>`:""}${DWT[d.type]?`<button data-e="tpl0" title="Gemerkte Farbe/Stärke/Linienart für dieses Werkzeug vergessen (wieder Standard)">↺ Vorlage</button>`:""}<label title="Gesperrt = nicht verschiebbar"><input type="checkbox" data-e="lock" ${d.lock?"checked":""}> 🔒</label><button data-e="copy" title="Kopie daneben anlegen">⧉ Kopieren</button><button data-e="del" title="Löschen (Entf)">🗑 Löschen</button>`}
+$("ebar").addEventListener("input",e=>{const d=S.dw.find(z=>z.id===S.sel);if(!d)return;const k=e.target.dataset.e;if(k==="col"){d.col=e.target.value;dwtSet(d,"col")}if(k==="w"){d.w=+e.target.value;dwtSet(d,"w")}if(k==="ext")d.ext=e.target.checked;if(k==="mid"){if(e.target.checked)delete d.mid;else d.mid=false}if(k==="live"){if(e.target.checked&&S.k.length){const i=d.pts[1].t>=d.pts[0].t?1:0;d.live=i;d.pts[i]={t:S.k[S.k.length-1].t,p:d.pts[i].p};toast("Fib läuft jetzt mit der letzten Kerze mit")}else delete d.live}if(k==="alarm"){d.alarm=e.target.checked;if(d.alarm&&window.alPerm)alPerm();toast(d.alarm?"🔔 Alarm aktiv – meldet, wenn der Kurs die Linie kreuzt":"Alarm aus")}if(k==="ds"){d.ds=e.target.value;dwtSet(d,"ds")}if(k==="lock")d.lock=e.target.checked;saveDw();paint()});
 $("ebar").addEventListener("click",e=>{const k=e.target.dataset&&e.target.dataset.e,d=S.dw.find(z=>z.id===S.sel);if(!d)return;
   if(k==="cfg"){if(window.dwDlgOpen)dwDlgOpen(d);return}
   if(k==="tpl0"){delete DWT[d.type];LS("blcDwT",DWT);$("ebar").dataset.id="";paint();toast("Vorlage zurückgesetzt – neue Zeichnungen wieder im Standard");return}
@@ -1155,7 +1160,8 @@ const SCHEMA=[
 // ---------- Gruppen nach den Namen deiner TradingView-Indikatoren ----------
 {const ALL={};SCHEMA.forEach(g=>g.items.forEach(it=>ALL[it.k]=it));
 ALL.jra={k:"jra",t:"Jens Rabe (JRA 1)",d:"Durchschnitte 10/21/30/40/50/150/200, D-Days, Climax, 52-Wochen-Hoch/Tief",p:[{k:"dday",t:"D-Day-Marker und Schild (über/unter EMA 21)",type:"chk"},{k:"clx",t:"Buying/Selling Climax (B / S)",type:"chk"},{k:"w52",t:"52-Wochen-Hoch/Tief",type:"chk"},
-  {k:"e10",t:"EMA 10",type:"chk"},{k:"e21",t:"EMA 21",type:"chk"},{k:"s30",t:"SMA 30",type:"chk"},{k:"s40",t:"SMA 40",type:"chk"},{k:"s50",t:"SMA 50",type:"chk"},{k:"s150",t:"SMA 150",type:"chk"},{k:"s200",t:"SMA 200",type:"chk"}],
+  {k:"lbl",t:"Beschriftung am Linienende (z. B. EMA 21)",type:"chk"},
+  ...["e10","e21","s30","s40","s50","s150","s200"].flatMap((k,i)=>[{k,t:`Linie ${i+1}`,type:"chk"},{k:k+"A",t:"Art",type:"sel",o:[["EMA","EMA"],["SMA","SMA"]]},{k:k+"L",t:"Länge",type:"num",min:1,max:500},{k:k+"C",t:"Farbe",type:"col"}])],
   i:"Nachbau des Pine-Codes „Jens Rabe Academy – Indicator 1“. Sieben Durchschnitte (EMA 10 und 21, SMA 30, 40, 50, 150, 200). D = D-Day: Schlusskurs mindestens 0,2 % unter dem Vortag bei höherem Volumen – nur im Tageschart und nur, wenn die Vorwoche über der Wochen-EMA 21 geschlossen hat; das Schild zählt die D-Days der letzten 25 Tage. B / S = Buying bzw. Selling Climax – nur im Wochenchart: neues 52-Wochen-Hoch mit roter Kerze bzw. neues 52-Wochen-Tief mit grüner Kerze. Rote und grüne kurze Linie = 52-Wochen-Hoch und -Tief. Das Schild rechts zeigt, wie viele Kerzen der Kurs schon über oder unter der EMA 21 liegt."};
 ALL.bod={k:"bod",t:"OI & Delta Monitor",d:"Open Interest, Volumen-Delta und CVD im eigenen Fenster",p:[
    {k:"modus",t:"Anzeige im Panel",type:"sel",o:[["doi","ΔOI-Histogramm"],["oi","Open Interest"],["delta","Volumen-Delta"],["cvd","CVD"]]},
@@ -2508,7 +2514,7 @@ function bsVP(th){const c=xcfg("bsi"),R=BS.R;if(!c.vpOn||!R.M.vp||!L)return;cons
 </script>
 <script src="bps.js?v=9"></script>
 <script src="dw.js?v=5"></script>
-<script src="wl.js?v=18"></script>
+<script src="wl.js?v=19"></script>
 <script src="al.js?v=4"></script>
 <script src="split.js?v=1"></script>
 </body>

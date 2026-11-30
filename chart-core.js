@@ -274,7 +274,12 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
   if(!isFinite(lo)){lo=k[k.length-1].l;hi=k[k.length-1].h}
   const pad=(hi-lo)*0.08||hi*0.01;lo-=pad;hi+=pad;
   if(S.view.man&&S.view.hi>S.view.lo){lo=S.view.lo;hi=S.view.hi}
-  const mT=6,mB=mainH-6,Y=p=>mT+(hi-p)/(hi-lo)*(mB-mT),P=y=>hi-(y-mT)/(mB-mT)*(hi-lo);
+  // Skala: linear, logarithmisch (gleiche Prozent = gleicher Abstand) oder Prozent (Achse in % ab der ersten sichtbaren Kerze)
+  const SC=S.scale||"lin",LOG=SC==="log"&&lo>0;
+  const mT=6,mB=mainH-6,lLo=LOG?Math.log(lo):0,lHi=LOG?Math.log(hi):0,
+    Y=LOG?p=>mT+(lHi-Math.log(Math.max(p,1e-12)))/(lHi-lLo)*(mB-mT):p=>mT+(hi-p)/(hi-lo)*(mB-mT),
+    P=LOG?y=>Math.exp(lHi-(y-mT)/(mB-mT)*(lHi-lLo)):y=>hi-(y-mT)/(mB-mT)*(hi-lo);
+  const pBase=k[Math.max(0,Math.min(k.length-1,Math.ceil(from)))].c,AXF=SC==="pct"&&pBase>0?v=>{const r=(v/pBase-1)*100;return(r>=0?"+":"")+r.toFixed(Math.abs(r)<10?2:1).replace(".",",")+" %"}:fmt;
   const tags=[],lbls=[],lbR=[],lightTh=isLight(th.bg),C=h=>lightTh&&isLight(h)?th.fg:h;
   const last0=k.length-1,LN=S.lblN??10,LE=Math.max(0,Math.min(pw-4,(last0-from+0.5+LN)*cw));
   const font=(s,b)=>ctx.font=`${b?"600 ":""}${s}px "JetBrains Mono",ui-monospace,monospace`;
@@ -366,10 +371,19 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
 
   // Kerzen
   const rc=cfg.rsic&&cfg.rsic.on?I.rsic:null,rHi=+(cfg.rsic&&cfg.rsic.hi)||80,rLo=+(cfg.rsic&&cfg.rsic.lo)||20;
-  for(let i=i0;i<=i1;i++){const x=k[i],cx=X(i),up=x.c>=x.o,col=up?th.up:th.dn,bw=Math.max(1,cw*0.66);
+  // Kerzenart: Kerzen, hohle Kerzen, Balken (OHLC), Linie, Fläche, Heikin Ashi
+  const CT=S.ctype||"candle",kd=CT==="ha"?haOf(k):k;
+  if(CT==="line"||CT==="area"){const cl=k.map(x=>x.c),col=th.gold||"#f0a33a";if(CT==="area"){ctx.beginPath();let st=false,fx=0,lx=0;for(let i=i0;i<=i1;i++){const x=X(i),y=Y(cl[i]);if(!st){ctx.moveTo(x,y);fx=x;st=true}else ctx.lineTo(x,y);lx=x}
+      ctx.lineTo(lx,mB);ctx.lineTo(fx,mB);ctx.closePath();const g=ctx.createLinearGradient(0,mT,0,mB);g.addColorStop(0,ra(col,.32));g.addColorStop(1,ra(col,.02));ctx.fillStyle=g;ctx.fill()}series(cl,col,2)}
+  else for(let i=i0;i<=i1;i++){const x=kd[i],cx=X(i),up=x.c>=x.o,col=up?th.up:th.dn,bw=Math.max(1,cw*0.66);
+    if(CT==="bar"){const tk=Math.max(2,bw/2);line(cx,Y(x.h),cx,Y(x.l),col,Math.max(1,Math.min(2,cw*.15)));line(cx-tk,Y(x.o),cx,Y(x.o),col,1);line(cx,Y(x.c),cx+tk,Y(x.c),col,1);continue}
     line(cx,Y(x.h),cx,Y(x.l),col,1);const yo=Y(Math.max(x.o,x.c)),yc=Y(Math.min(x.o,x.c)),hgt=Math.max(1,yc-yo);
     const rv=rc?rc[i]:null,fill=rv!=null&&rv>=rHi?cfg.rsic.cHi:rv!=null&&rv<=rLo?cfg.rsic.cLo:null;
+    if(CT==="hollow"&&up&&!fill){ctx.fillStyle=th.bg;ctx.fillRect(cx-bw/2,yo,bw,hgt);ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.strokeRect(cx-bw/2+0.5,yo+0.5,Math.max(1,bw-1),Math.max(1,hgt-1));continue}
     ctx.fillStyle=fill||col;ctx.fillRect(cx-bw/2,yo,bw,hgt);if(fill&&bw>3){ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);ctx.strokeRect(cx-bw/2+0.5,yo+0.5,bw-1,Math.max(1,hgt-1))}}
+  // Vergleich: weitere Symbole als Linie, auf die erste sichtbare Kerze normiert (gleicher Startpunkt, dann prozentual)
+  if(Array.isArray(S.cmp))S.cmp.forEach(cm=>{const v=cm.v;if(!v)return;let b=-1;for(let i=Math.max(0,Math.ceil(from));i<=i1;i++)if(v[i]>0&&k[i]){b=i;break}if(b<0)return;const f=k[b].c/v[b],w=v.map(x=>x>0?x*f:null);series(w,cm.col,1.6);
+    let j=i1;while(j>b&&w[j]==null)j--;const y=Y(w[j]);if(y>mT&&y<mB){const r=(v[j]/v[b]-1)*100;font(10,1);ctx.textAlign="left";const t=cm.n+" "+(r>=0?"+":"")+r.toFixed(2).replace(".",",")+" %",tw=ctx.measureText(t).width;ctx.fillStyle=cm.col;ctx.fillRect(Math.min(pw-tw-8,X(j)+6),y-7,tw+6,14);ctx.fillStyle="#fff";ctx.fillText(t,Math.min(pw-tw-5,X(j)+9),y)}})
   // Liquidität
   if(cfg.liq.on&&I.liq)I.liq.forEach(s=>{const x=k[s.i],cx=X(s.i),col=C(s.t===1?cfg.liq.cBull:cfg.liq.cBear);
     if(s.t===1)line(cx,Y(Math.min(x.o,x.c)),cx,Y(x.l),col,3);else line(cx,Y(Math.max(x.o,x.c)),cx,Y(x.h),col,3);
@@ -436,7 +450,7 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
   // ▲▼ der unteren Fenster in der Preisskala (dort liegt nichts darüber)
   (S._pBtn||[]).forEach(b=>{ctx.fillStyle=th.grid;ctx.fillRect(b.x+1,b.y+1,b.w-2,b.h-2);font(10,1);ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=th.txt;ctx.fillText(b.d<0?"▲":"▼",b.x+b.w/2,b.y+b.h/2+.5)});line(pw,0,pw,H,th.grid,1);line(0,H-TA,W,H-TA,th.grid,1);
   panes.forEach(p=>line(pw,p.top,W,p.top,th.grid,1));
-  font(10);ctx.fillStyle=th.txt;ctx.textAlign="left";for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st){const y=Y(v);if(y>8&&y<mainH-8)ctx.fillText(fmt(v),pw+6,y)}
+  font(10);ctx.fillStyle=th.txt;ctx.textAlign="left";for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st){const y=Y(v);if(y>8&&y<mainH-8)ctx.fillText(AXF(v),pw+6,y)}
   axQ.forEach(a=>{if(a.y<a.a+7||a.y>a.b-5)return;ctx.fillStyle=th.txt;ctx.fillText(a.t,pw+6,a.y)});
   ctx.textAlign="center";let lastDay=null;
   for(let i=Math.ceil(from/step)*step;i<=to;i+=step){if(i<0||i>last)continue;const d=new Date(k[i].t),day=d.toDateString();
@@ -450,10 +464,10 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
   if(Y(price)>=mT&&Y(price)<=mB)line(0,Y(price),pw,Y(price),price>=k[last].o?th.up:th.red,1,[1,3]);
 
   // Fadenkreuz
-  const L={pw,mainH,panes,X,Y,P,cw,from,to,i0,i1,TA,H,W,lo,hi,mT,mB,AX,lbR,pBtn:S._pBtn||[]};
+  const L={pw,mainH,panes,X,Y,P,cw,from,to,i0,i1,TA,H,W,lo,hi,mT,mB,AX,lbR,pBtn:S._pBtn||[],scale:LOG?"log":SC,AXF};
   // Fadenkreuz auch rechts von der letzten Kerze (Zukunft) und links davon, wie in TradingView
   if(S.cross){const {x,y}=S.cross;const i=Math.round(from+x/cw-0.5);if(i>=0&&x<pw&&x>=0){const cx=X(i);line(cx,0,cx,H-TA,th.cross,1,[3,3]);
-      if(y<mainH){line(0,y,pw,y,th.cross,1,[3,3]);tagDraw(ctx,pw,y,th.grey,fmt(P(y)),AX,th,true)}
+      if(y<mainH){line(0,y,pw,y,th.cross,1,[3,3]);tagDraw(ctx,pw,y,th.grey,AXF(P(y)),AX,th,true)}
       const st=last>0?k[last].t-k[last-1].t:0,tt=i<=last?k[i].t:k[last].t+(i-last)*st;
       font(10,1);const tl=tlab(tt,tf,true),tw=ctx.measureText(tl).width+12;ctx.fillStyle=th.grey;ctx.fillRect(cx-tw/2,H-TA+2,tw,TA-4);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(tl,cx,H-TA/2);if(i<=last)L.ci=i}}
   return L}
@@ -498,6 +512,8 @@ function tlEnds(d,x1,y1,x2,y2,pw){let xa=x1,ya=y1,xb=x2,yb=y2;if(xb<xa){xa=x2;ya
   const sl=(yb-ya)/(xb-xa),old=d.ext&&d.extL==null&&d.extR==null,eR=d.extR||(old&&x2>x1),eL=d.extL||(old&&x2<x1);
   if(eR){yb=yb+sl*(pw-xb);xb=pw}if(eL){ya=ya-sl*xa;xa=0}return[xa,ya,xb,yb]}
 // Fibonacci-Level einer Zeichnung: eigene (d.lv, nur eingeschaltete) oder Standard
+// Heikin-Ashi-Kerzen (geglättet, nur für die Anzeige)
+function haOf(k){const o=new Array(k.length);for(let i=0;i<k.length;i++){const x=k[i],c=(x.o+x.h+x.l+x.c)/4,op=i?(o[i-1].o+o[i-1].c)/2:(x.o+x.c)/2;o[i]={t:x.t,o:op,c,h:Math.max(x.h,op,c),l:Math.min(x.l,op,c),v:x.v}}return o}
 function fibLv(d,def){return d.lv&&d.lv.length?d.lv.filter(l=>l&&l.on!==false&&isFinite(l.v)):def.map(v=>({v}))}
 function dwXY(L,k,tf){const X=t=>(tIdx(k,t,tf)-L.from+0.5)*L.cw;return{X,Y:L.Y,T:x=>idxT(k,L.from+x/L.cw-0.5,tf),P:L.P}}
 function dwHandles(d,L,k,tf){const {X,Y}=dwXY(L,k,tf),p=d.pts;
@@ -527,7 +543,7 @@ function dwHit(d,L,k,tf,x,y){const {X,Y}=dwXY(L,k,tf),p=d.pts,tol=7;
     case"note":{const bx=X(p[1].t),by=Y(p[1].p);return(Math.abs(x-bx)<70&&Math.abs(y-by)<14)||segDist(x,y,X(p[0].t),Y(p[0].p),bx,by)<tol}
     case"chan":{const o=Y(p[0].p+d.off)-Y(p[0].p);return segDist(x,y,X(p[0].t),Y(p[0].p),X(p[1].t),Y(p[1].p))<tol||segDist(x,y,X(p[0].t),Y(p[0].p)+o,X(p[1].t),Y(p[1].p)+o)<tol}
     case"arrow":return segDist(x,y,X(p[0].t),Y(p[0].p),X(p[1].t),Y(p[1].p))<tol;
-    case"brush":case"abc":case"w5":{for(let i=1;i<p.length;i++)if(segDist(x,y,X(p[i-1].t),Y(p[i-1].p),X(p[i].t),Y(p[i].p))<tol)return true;return false}
+    case"brush":case"abc":case"w5":case"abcd":case"xabcd":case"hs":{for(let i=1;i<p.length;i++)if(segDist(x,y,X(p[i-1].t),Y(p[i-1].p),X(p[i].t),Y(p[i].p))<tol)return true;return false}
     case"fibx":{if(p.length<3)return false;const xs=p.map(q=>X(q.t)),ys=p.map(q=>Y(q.p)),dd=p[1].p-p[0].p,lv=fibLv(d,FIBX).map(l=>Y(p[2].p+dd*l.v));
       return x>=Math.min(...xs)-tol&&x<=Math.max(...xs)+90&&y>=Math.min(...ys,...lv)-tol&&y<=Math.max(...ys,...lv)+tol}
     case"pos":{const x1=X(p[0].t),x2=X(d.t2),ys=[Y(d.tp),Y(d.sl)];return x>=Math.min(x1,x2)&&x<=Math.max(x1,x2)&&y>=Math.min(...ys)&&y<=Math.max(...ys)}
@@ -575,6 +591,18 @@ function drawDrawings(ctx,L,k,tf,list,sel,th){if(!L||!list||!list.length)return;
         const dd=p[1].p-p[0].p,eL=d.fext==="l"||d.fext==="b",eR=d.fext==="r"||d.fext==="b",xa=eL?0:X(p[2].t),xb=eR?pw:Math.max(X(p[2].t)+60,X(p[2].t)+Math.abs(X(p[1].t)-X(p[0].t)));
         fibLv(d,FIBX).forEach(l=>{const v=l.v,pv=p[2].p+dd*v,y=Y(pv),main=v===1||v===1.618,cc=l.c||c,t=`${nf(v*100,1).replace(",0","")} %`+(d.fpx!==false?` (${fmt(pv)})`:"");ln(xa,y,xb,y,main||l.c?cc:ra(cc,.75),main?1.5:1,v===0?[3,3]:ds);if(eR)tx(t,pw-6,y-8,cc,"right");else tx(t,xb+4,y,cc)});
         if(!d.lv){ctx.fillStyle=ra(c,.1);const za=Y(p[2].p+dd*1.272),zb=Y(p[2].p+dd*1.618);ctx.fillRect(xa,Math.min(za,zb),xb-xa,Math.abs(zb-za))}break}
+      case"abcd":case"xabcd":case"hs":{const P2=p.map(q=>({x:X(q.t),y:Y(q.p),p:q.p}));
+        const lab=d.type==="abcd"?["A","B","C","D"]:d.type==="xabcd"?["X","A","B","C","D"]:["","LS","","H","","RS",""];
+        if(d.type==="xabcd"&&P2.length>=3){ctx.fillStyle=ra(c,.12);ctx.beginPath();ctx.moveTo(P2[0].x,P2[0].y);ctx.lineTo(P2[1].x,P2[1].y);ctx.lineTo(P2[2].x,P2[2].y);ctx.closePath();ctx.fill();
+          if(P2.length>=5){ctx.beginPath();ctx.moveTo(P2[2].x,P2[2].y);ctx.lineTo(P2[3].x,P2[3].y);ctx.lineTo(P2[4].x,P2[4].y);ctx.closePath();ctx.fill()}}
+        ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.setLineDash(ds);P2.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.stroke();ctx.setLineDash([]);
+        // Verhältnisse der Schenkel (wie in TradingView) gestrichelt mit Zahl
+        const rat=(a,b,e,f)=>{if(!P2[f])return;const r=Math.abs(p[f].p-p[e].p)/Math.abs(p[b].p-p[a].p||1e-12);ln(P2[a].x,P2[a].y,P2[f].x,P2[f].y,ra(c,.6),1,[4,4]);const mx=(P2[a].x+P2[f].x)/2,my=(P2[a].y+P2[f].y)/2;ctx.font='700 10px "JetBrains Mono",monospace';const t=r.toFixed(3).replace(".",","),tw=ctx.measureText(t).width;ctx.fillStyle=c;ctx.fillRect(mx-tw/2-4,my-7,tw+8,14);tx(t,mx-tw/2,my,"#fff")};
+        if(d.type==="abcd"){rat(0,1,1,2);rat(1,2,2,3)}
+        if(d.type==="xabcd"){rat(0,1,1,2);rat(1,2,2,3);rat(2,3,3,4);if(P2[4]){const r=Math.abs(p[4].p-p[1].p)/Math.abs(p[1].p-p[0].p||1e-12);const t=r.toFixed(3).replace(".",",");ctx.font='700 10px "JetBrains Mono",monospace';const tw=ctx.measureText(t).width,mx=(P2[0].x+P2[4].x)/2,my=(P2[0].y+P2[4].y)/2;ln(P2[0].x,P2[0].y,P2[4].x,P2[4].y,ra(c,.6),1,[4,4]);ctx.fillStyle=c;ctx.fillRect(mx-tw/2-4,my-7,tw+8,14);tx(t,mx-tw/2,my,"#fff")}}
+        // Kopf-Schulter: Nackenlinie durch die beiden Tiefs zwischen Schultern und Kopf, nach rechts verlängert
+        if(d.type==="hs"&&P2.length>=5){const a=P2[2],b=P2[4],m=(b.y-a.y)/((b.x-a.x)||1e-9),xe=P2[6]?Math.max(P2[6].x,b.x)+40:b.x+80;ln(a.x,a.y,xe,a.y+m*(xe-a.x),c,Math.max(1,w),[6,4]);ctx.font='600 10px Archivo,system-ui,sans-serif';ctx.fillStyle=c;ctx.textAlign="left";ctx.fillText("Nackenlinie",Math.min(xe,pw-60)-60,a.y+m*(Math.min(xe,pw-60)-60-a.x)-8)}
+        P2.forEach((q,i)=>{const t=lab[i];if(!t)return;const pv=P2[i-1]||P2[i+1],up=pv?q.y<=pv.y:true;ctx.font='700 11px "JetBrains Mono",monospace';const tw=ctx.measureText(t).width,y=q.y+(up?-14:14);ctx.fillStyle=th.bg;ctx.fillRect(q.x-tw/2-4,y-8,tw+8,16);ctx.strokeStyle=c;ctx.lineWidth=1;ctx.strokeRect(q.x-tw/2-4+.5,y-8+.5,tw+7,15);ctx.textAlign="center";ctx.fillStyle=c;ctx.fillText(t,q.x,y);ctx.textAlign="left"});break}
       case"abc":case"w5":{const lab=d.type==="abc"?["0","A","B","C"]:["0","1","2","3","4","5"];ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.setLineDash(ds);p.forEach((q,i)=>i?ctx.lineTo(X(q.t),Y(q.p)):ctx.moveTo(X(q.t),Y(q.p)));ctx.stroke();ctx.setLineDash([]);
         if(!d.nolab)p.forEach((q,i)=>{const pv=p[i-1]||p[i+1],hi=pv?q.p>=pv.p:true,x=X(q.t),y=Y(q.p)+(hi?-13:13);ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fillStyle=th.bg;ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=1.5;ctx.stroke();
           ctx.font='700 10.5px "JetBrains Mono",monospace';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=c;ctx.fillText(lab[i]||"",x,y+.5)});break}

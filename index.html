@@ -457,6 +457,13 @@ function toast(t){const d=document.createElement("div");d.className="toast";d.te
 const SLOT=+(new URLSearchParams(location.search).get("slot"))||0,SLOTSYM=["BTC","BTC","ETH","SOL","XRP","BNB","DOGE"];
 if(SLOT)document.documentElement.classList.add("emb");
 const savedMain=LS("blc1")||LS("bcb1")||{};
+// Startdaten (start.json): Ein leerer Browser – neues Gerät oder gelöschte Daten – übernimmt einmal die gespeicherten Watchlisten, Fähnchen, Zeichnungen und Ansicht.
+// Die Indikator-Einstellungen bleiben dabei Standard (nur die gespeicherten Profile kommen mit). Danach wird die Seite einmal neu geladen.
+if(!/[?&]slot=/.test(location.search)&&!localStorage.getItem("blcStart")&&!localStorage.getItem("blcWl")){try{localStorage.setItem("blcStart","1")}catch(e){}
+  fetch("start.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(o=>{if(!o||o.app!=="bayazit-live-chart"||!o.data||typeof o.data!=="object")return;let n=0;
+    for(const [k,v] of Object.entries(o.data)){if(!/^(blc|bcb)/.test(k)||typeof v!=="string")continue;try{let w=JSON.parse(v);
+      if(k==="blc1"){const cur=JSON.parse(localStorage.getItem("blc1")||"{}");delete w.cfg;w=Object.assign({},cur,w);if(cur.cfg)w.cfg=cur.cfg}localStorage.setItem(k,JSON.stringify(w));n++}catch(e){}}
+    if(n)location.reload()}).catch(()=>{})}
 const saved=SLOT?Object.assign({},savedMain,{sym:SLOTSYM[SLOT]||"BTC"},LS("blc1s"+SLOT)||{}):savedMain;
 const S={ext:null,cur:saved.cur||"orig",fx:null,F:1,ccy:"$",kO:[],tool:null,dw:[],sel:null,pend:null,dwd:null,mag:saved.mag5!=null?Math.max(0,Math.min(5,Math.round(+saved.mag5)||0)):saved.mag===false||saved.mag===0?0:saved.mag===2?5:3,dwShared:false,mkt:"k",sym:saved.sym||"BTC",tf:saved.tf||"4h",cfg:CC.withDefaults(saved.cfg),profiles:saved.profiles||{},k:[],I:{},view:null,cross:null,src:"",ex:saved.ex==="binance"?"binance":EX.get(saved.ex)?saved.ex:"okx",list:{k:[],a:[]}};
 (function readHash(){const h=new URLSearchParams(location.hash.slice(1));if(SLOT||!h.get("s"))return;

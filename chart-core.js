@@ -635,12 +635,23 @@ function drawDrawings(ctx,L,k,tf,list,sel,th){if(!L||!list||!list.length)return;
         const sg=lg?-1:1,yT=lg?Math.min(yt-9,ye-15):Math.max(yt+9,ye+15),yS=lg?Math.max(ys+9,ye+15):Math.min(ys-9,ye-15);
         tx(`${lg?"Long":"Short"} · Ziel ${fmt(d.tp)} (${tp>=0?"+":""}${nf(tp,2)} %) · CRV ${nf(crv,2)}${qty?` · Gewinn +${fmt(Math.abs(d.tp-e)*qty)}`:""}`,xa+4,yT,cT,null,1);
         tx(`Stop ${fmt(d.sl)} (${sl>=0?"+":""}${nf(sl,2)} %)${qty?` · Verlust −${fmt(Math.abs(e-d.sl)*qty)}`:""}`,xa+4,yS,cS,null,1);tx(`Einstieg ${fmt(e)}${qty?` · ${d.lev>1?d.lev+"x · ":""}Einsatz ${fmt(+d.amt)}`:""}`,xa+xw+6,ye,th.fg);break}
-      case"measure":{if(p.length<2)break;const x1=X(p[0].t),x2=X(p[1].t),y1=Y(p[0].p),y2=Y(p[1].p),up=p[1].p>=p[0].p,col=up?"#5b9bff":"#ff6b5e";
-        ctx.fillStyle=ra(col,.14);ctx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));ln(x1,y1,x2,y2,col,1.5);
-        const pc=(p[1].p/p[0].p-1)*100,bars=Math.round(tIdx(k,p[1].t,tf)-tIdx(k,p[0].t,tf));
-        const t=`${pc>=0?"+":""}${nf(pc,2)} % · ${fmt(p[1].p-p[0].p)} · ${Math.abs(bars)} Kerzen`;ctx.font='700 11px "JetBrains Mono",monospace';const tw=ctx.measureText(t).width;
-        // Ergebnis mit Abstand über bzw. unter der Box, damit es weder die Griffe noch ein Hoch/Tief-Schild direkt an der Kerze verdeckt
-        const lx=(x1+x2)/2-tw/2-6,top=Math.min(y1,y2),bot=Math.max(y1,y2);let ly=up?top-36:bot+22;if(ly<2)ly=bot+22;if(ly+15>L.mainH-2)ly=top-36;const B=box(d,lx,ly,tw+12,17);ctx.fillStyle=col;ctx.fillRect(B.x,B.y,tw+12,17);tx(t,B.x+6,B.y+8.5,"#fff");break}
+      case"measure":{if(p.length<2)break;const x1=X(p[0].t),x2=X(p[1].t),y1=Y(p[0].p),y2=Y(p[1].p),up=p[1].p>=p[0].p,col=up?"#5b9bff":"#ff6b5e",xa=Math.min(x1,x2),xb=Math.max(x1,x2),ya=Math.min(y1,y2),yb=Math.max(y1,y2),mx=(x1+x2)/2,my=(y1+y2)/2;
+        ctx.fillStyle=ra(col,.14);ctx.fillRect(xa,ya,xb-xa,yb-ya);
+        // Pfeile wie in TradingView: senkrecht = Preisänderung, waagerecht = Zeit
+        const arr=(ax,ay,bx,by)=>{ln(ax,ay,bx,by,col,1.5);const a=Math.atan2(by-ay,bx-ax);if(Math.hypot(bx-ax,by-ay)<10)return;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-8*Math.cos(a-.5),by-8*Math.sin(a-.5));ctx.lineTo(bx-8*Math.cos(a+.5),by-8*Math.sin(a+.5));ctx.closePath();ctx.fill()};
+        arr(mx,y1,mx,y2);arr(x1,my,x2,my);
+        // Werte: Preis und Prozent, Kerzen und Dauer, Volumen; dazu Hoch/Tief im Bereich und Ø je Kerze
+        const pc=(p[1].p/p[0].p-1)*100,ia=tIdx(k,p[0].t,tf),ib=tIdx(k,p[1].t,tf),bars=Math.round(ib-ia),ms=Math.abs(p[1].t-p[0].t),dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.round(ms%36e5/6e4);
+        let vol=0,hi=-Infinity,lo=Infinity,n0=Math.max(0,Math.ceil(Math.min(ia,ib))),n1=Math.min(k.length-1,Math.floor(Math.max(ia,ib)));for(let i=n0;i<=n1;i++){vol+=+k[i].v||0;if(k[i].h>hi)hi=k[i].h;if(k[i].l<lo)lo=k[i].l}
+        const fv=v=>v>=1e9?nf(v/1e9,2)+" Mrd":v>=1e6?nf(v/1e6,1)+" Mio":v>=1e3?nf(v/1e3,1)+" Tsd":nf(v,0);
+        const L1=`${fmt(p[1].p-p[0].p)} (${pc>=0?"+":""}${nf(pc,2)} %)`,L2=`${Math.abs(bars)} Kerzen, ${[dd?dd+" T":"",hh?hh+" Std":"",!dd&&mm?mm+" Min":""].filter(Boolean).join(" ")||"0 Min"}`,lines=[L1,L2];
+        if(vol>0)lines.push("Vol "+fv(vol));
+        if(!d.lite&&n1>=n0){lines.push(`Hoch ${fmt(hi)} · Tief ${fmt(lo)}`);if(Math.abs(bars)>0)lines.push(`Ø ${pc/Math.abs(bars)>=0?"+":""}${nf(pc/Math.abs(bars),3)} % je Kerze`)}
+        ctx.font='700 11px "JetBrains Mono",monospace';const tw=Math.max(...lines.map(t=>ctx.measureText(t).width)),bw=tw+16,lh=15,bh=lines.length*lh+8;
+        // Kasten mit Abstand über (steigend) bzw. unter (fallend) der Box; verschiebbar wie alle Info-Kästchen
+        let ly=up?ya-bh-10:yb+10;if(ly<2)ly=yb+10;if(ly+bh>L.mainH-2)ly=Math.max(2,ya-bh-10);const B=box(d,mx-bw/2,ly,bw,bh);
+        ctx.fillStyle=col;if(ctx.roundRect){ctx.beginPath();ctx.roundRect(B.x,B.y,bw,bh,5);ctx.fill()}else ctx.fillRect(B.x,B.y,bw,bh);
+        lines.forEach((t,i)=>{ctx.font=`${i?"600":"700"} 11px "JetBrains Mono",monospace`;ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(t,B.x+bw/2,B.y+4+lh*i+lh/2)});ctx.textAlign="left";break}
       case"chan":{if(p.length<2)break;const x1=X(p[0].t),x2=X(p[1].t),y1=Y(p[0].p),y2=Y(p[1].p),o=Y(p[0].p+(d.off||0))-y1;
         ctx.fillStyle=ra(d.fill||c,(d.fop!=null?+d.fop:8)/100);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x2,y2+o);ctx.lineTo(x1,y1+o);ctx.closePath();ctx.fill();
         ln(x1,y1,x2,y2,c,w,ds);ln(x1,y1+o,x2,y2+o,c,w,ds);ln(x1,y1+o/2,x2,y2+o/2,ra(c,.5),1,[4,4]);break}}

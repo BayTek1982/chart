@@ -615,7 +615,7 @@ function drawDrawings(ctx,L,k,tf,list,sel,th){if(!L||!list||!list.length)return;
         if(!d.nolab)p.forEach((q,i)=>{const pv=p[i-1]||p[i+1],hi=pv?q.p>=pv.p:true,x=X(q.t),y=Y(q.p)+(hi?-13:13);ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fillStyle=th.bg;ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=1.5;ctx.stroke();
           ctx.font='700 10.5px "JetBrains Mono",monospace';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=c;ctx.fillText(lab[i]||"",x,y+.5)});break}
       case"hl":{const y=Y(p[0].p);ln(0,y,pw,y,c,w,ds);const t=fmt(p[0].p);ctx.font='600 10px "JetBrains Mono",monospace';const tw=ctx.measureText(t).width;ctx.fillStyle=c;ctx.fillRect(pw-tw-10,y-7,tw+8,14);tx(t,pw-6,y,"#0e131b","right");break}
-      case"ray":{const x1=X(p[0].t),y=Y(p[0].p);ln(x1,y,pw,y,c,w,ds);tx(fmt(p[0].p),x1+4,y-8,c);break}
+      case"ray":{const x1=X(p[0].t),y=Y(p[0].p);ln(x1,y,pw,y,c,w,ds);{const t=fmt(p[0].p);ctx.font='600 11px "JetBrains Mono",monospace';const tw=ctx.measureText(t).width,ty=y<18?y+12:y-12;ctx.fillStyle=th.bg;ctx.globalAlpha=.8;ctx.fillRect(x1+12,ty-7,tw+8,14);ctx.globalAlpha=1;tx(t,x1+16,ty,c)}break}
       case"vl":{const x=X(p[0].t);ln(x,0,x,L.mainH,c,w,[6,4]);break}
       case"xl":{const x=X(p[0].t),y=Y(p[0].p),HH=L.mainH;ln(0,y,pw,y,c,w,ds);ln(x,0,x,HH,c,w,ds);
         const t=fmt(p[0].p);ctx.font='600 10px "JetBrains Mono",monospace';const tw=ctx.measureText(t).width;ctx.fillStyle=c;ctx.fillRect(pw-tw-10,y-7,tw+8,14);tx(t,pw-6,y,"#0e131b","right");

@@ -16,7 +16,7 @@ const el=()=>document.getElementById("dwDlg"),E=s=>esc(s);
 const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 // benannte Vorlagen je Werkzeug
 let TN=(()=>{const o={},a=ld("blcDwTN");if(a&&typeof a==="object")for(const t of Object.keys(a)){if(!/^[a-z0-9]{1,10}$/.test(t)||!a[t]||typeof a[t]!=="object")continue;o[t]={};for(const n of Object.keys(a[t]).slice(0,20))o[t][String(n).replace(/[<>"'`&]/g,"").slice(0,30)]=dwStyle(a[t][n])}return o})();
-const STYLEKEYS=["col","fill","cTp","cSl","w","ds","extL","extR","lbl","bg","nolab","fpx","ftl","fext","fop","amt","lev","fs","vr","vva","lv","vis"];
+const STYLEKEYS=["col","fill","cTp","cSl","w","ds","extL","extR","lbl","bg","nolab","fpx","ftl","fext","fop","amt","lev","fs","vr","vva","lv","vis","lite"];
 const styleOf=d=>JSON.parse(JSON.stringify(dwStyle(d)));
 function applyStyle(d,st){STYLEKEYS.forEach(k=>delete d[k]);delete d.ext;Object.assign(d,JSON.parse(JSON.stringify(st)));if(!HEX.test(d.col))d.col="#f0a33a";if(!d.w)d.w=2}
 
@@ -54,6 +54,7 @@ function tabStil(d){const t=d.type;let h="";
   if(t==="plabel")h+=row("Text vor dem Preis",`<input type="text" data-k="text" maxlength="40" value="${E(d.text||"")}" placeholder="optional, z. B. Einstieg">`)+row("Schriftgröße",`<input type="number" data-k="fs" data-n="1" min="8" max="40" step="1" value="${d.fs||12}">`);
   if(TXT.includes(t))h+=row(t==="emoji"?"Emoji / Symbol":t==="table"?"Tabelle (Zeilen mit ; · Spalten mit |)":"Text",`<input type="text" data-k="text" maxlength="${t==="table"?400:120}" value="${E(d.text||"")}">`)+row("Schriftgröße",`<input type="number" data-k="fs" data-n="1" min="8" max="${t==="emoji"?80:40}" step="1" value="${d.fs||(t==="emoji"?28:t==="text"?13:12)}">`)+(t==="text"?row("Hintergrund",chk("bg","Text hinterlegen",d.bg)):"");
   if(MOVE.includes(t))h+=row("Info-Kästchen verschieben",`<div class="two"><input type="number" data-k="lx" data-n="1" step="1" value="${d.lx||0}" title="waagerecht in Pixeln (minus = nach links)"><input type="number" data-k="ly" data-n="1" step="1" value="${d.ly||0}" title="senkrecht in Pixeln (minus = nach oben)"></div>`)+`<div class="hint">Waagerecht / senkrecht in Pixeln (minus = nach links bzw. oben, 0 = Standardplatz). Einfacher: das Kästchen im Chart direkt mit Maus oder Finger ziehen.</div>`;
+  if(t==="measure")h+=row("Infos",chk("lite!","Mehr Infos zeigen (Hoch/Tief im Bereich, Ø je Kerze)",!d.lite));
   if(t==="regr")h+=row("Abweichung",`<input type="number" data-k="dev" data-n="1" min="0.5" max="4" step="0.5" value="${d.dev||2}" title="Breite des Kanals in Standardabweichungen">`)+row("Verlängern",chk("extR","nach rechts",d.extR));
   if(t==="abc"||t==="w5")h+=row("Beschriftung",chk("nolab!","Punkte beschriften (0, A, B … / 1–5)",!d.nolab));
   if(t==="vpr")h+=row("Zeilen",`<input type="number" data-k="vr" data-n="1" min="10" max="300" step="1" value="${d.vr||40}">`)+row("Value Area %",`<input type="number" data-k="vva" data-n="1" min="10" max="100" step="1" value="${d.vva||70}">`);

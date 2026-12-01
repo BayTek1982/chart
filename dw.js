@@ -1,8 +1,10 @@
 // Einstellfenster für Zeichnungen (wie in TradingView): Reiter Stil, Koordinaten, Sichtbarkeit + Vorlagen.
 // Öffnen: Doppelklick auf eine Zeichnung oder ⚙ in der Leiste der Zeichnung. Änderungen wirken sofort; „Abbrechen“ stellt den alten Stand wieder her.
 (function(){
-const NAMES={tl:"Trendlinie",hl:"Horizontale Linie",ray:"Strahl",vl:"Vertikale Linie",xl:"Kreuzlinie",rect:"Rechteck",text:"Text",fib:"Fib-Retracement",pos:"Position",measure:"Messen",chan:"Kanal",arrow:"Pfeil",ell:"Ellipse",brush:"Pinsel",fibx:"Fib-Erweiterung",prange:"Preisbereich",drange:"Datumsbereich",abc:"Wellen 0-A-B-C",w5:"Impulswelle 1-5",info:"Info-Linie",note:"Sprechblase",vpr:"Volumenprofil (Bereich)",plabel:"Preis-Label",aup:"Pfeil nach oben",adn:"Pfeil nach unten",tri:"Dreieck"};
-const HEX=/^#[0-9a-f]{6}$/i,NOCOL=["pos","measure","prange","drange"],NODASH=["pos","measure","prange","drange","text","vl","note","vpr","brush","plabel","aup","adn"],AREA=["rect","ell","chan","tri"];
+const NAMES0={tl:"Trendlinie",hl:"Horizontale Linie",ray:"Strahl",vl:"Vertikale Linie",xl:"Kreuzlinie",rect:"Rechteck",text:"Text",fib:"Fib-Retracement",pos:"Position",measure:"Messen",chan:"Kanal",arrow:"Pfeil",ell:"Ellipse",brush:"Pinsel",fibx:"Fib-Erweiterung",prange:"Preisbereich",drange:"Datumsbereich",abc:"Wellen 0-A-B-C",w5:"Impulswelle 1-5",info:"Info-Linie",note:"Sprechblase",vpr:"Volumenprofil (Bereich)",plabel:"Preis-Label",aup:"Pfeil nach oben",adn:"Pfeil nach unten",tri:"Dreieck"};
+const NAMES=new Proxy(NAMES0,{get:(o,k)=>o[k]||(typeof DWN!=="undefined"&&DWN[k])||undefined});
+const TXT=["text","note","hint","kurs","pin","table","comment","sign","flag","emoji"],MOVE=["info","measure","prange","drange","fcast","tang","avwap","pin","flag"];
+const HEX=/^#[0-9a-f]{6}$/i,NOCOL=["pos","measure","prange","drange","fcast","emoji","barpat"],NODASH=["pos","measure","prange","drange","text","vl","note","vpr","brush","plabel","aup","adn","hint","kurs","pin","table","comment","sign","flag","emoji","arrmk","fcast","avp"],AREA=["rect","ell","chan","tri","rrect","circ","arc"];
 // weitere gängige Level, die im Fenster zum Anhaken angeboten werden
 const FIBALL=[0,0.236,0.382,0.5,0.559,0.618,0.667,0.705,0.786,0.882,0.886,1,1.272,1.414,1.618,2,2.272,2.618,3.618,4.236];
 const VDEF={m:[1,59],h:[1,24],d:[1,366],w:[1,52],M:[1,12]},VNAM={m:"Minuten",h:"Stunden",d:"Tage",w:"Wochen",M:"Monate"};
@@ -50,7 +52,9 @@ function tabStil(d){const t=d.type;let h="";
     +`<div class="hint">Mit Einsatz (und Hebel) zeigt die Position Gewinn am Ziel und Verlust am Stop in der Kurswährung. Leer lassen = nur Prozent und CRV.</div>`}
   if(t==="aup"||t==="adn")h+=row("Text am Pfeil",`<input type="text" data-k="text" maxlength="40" value="${E(d.text||"")}" placeholder="optional">`);
   if(t==="plabel")h+=row("Text vor dem Preis",`<input type="text" data-k="text" maxlength="40" value="${E(d.text||"")}" placeholder="optional, z. B. Einstieg">`)+row("Schriftgröße",`<input type="number" data-k="fs" data-n="1" min="8" max="40" step="1" value="${d.fs||12}">`);
-  if(t==="text"||t==="note")h+=row("Text",`<input type="text" data-k="text" maxlength="80" value="${E(d.text||"")}">`)+row("Schriftgröße",`<input type="number" data-k="fs" data-n="1" min="8" max="40" step="1" value="${d.fs||(t==="note"?12:13)}">`)+(t==="text"?row("Hintergrund",chk("bg","Text hinterlegen",d.bg)):"");
+  if(TXT.includes(t))h+=row(t==="emoji"?"Emoji / Symbol":t==="table"?"Tabelle (Zeilen mit ; · Spalten mit |)":"Text",`<input type="text" data-k="text" maxlength="${t==="table"?400:120}" value="${E(d.text||"")}">`)+row("Schriftgröße",`<input type="number" data-k="fs" data-n="1" min="8" max="${t==="emoji"?80:40}" step="1" value="${d.fs||(t==="emoji"?28:t==="text"?13:12)}">`)+(t==="text"?row("Hintergrund",chk("bg","Text hinterlegen",d.bg)):"");
+  if(MOVE.includes(t))h+=row("Info-Kästchen verschieben",`<div class="two"><input type="number" data-k="lx" data-n="1" step="1" value="${d.lx||0}" title="waagerecht in Pixeln (minus = nach links)"><input type="number" data-k="ly" data-n="1" step="1" value="${d.ly||0}" title="senkrecht in Pixeln (minus = nach oben)"></div>`)+`<div class="hint">Waagerecht / senkrecht in Pixeln (minus = nach links bzw. oben, 0 = Standardplatz). Einfacher: das Kästchen im Chart direkt mit Maus oder Finger ziehen.</div>`;
+  if(t==="regr")h+=row("Abweichung",`<input type="number" data-k="dev" data-n="1" min="0.5" max="4" step="0.5" value="${d.dev||2}" title="Breite des Kanals in Standardabweichungen">`)+row("Verlängern",chk("extR","nach rechts",d.extR));
   if(t==="abc"||t==="w5")h+=row("Beschriftung",chk("nolab!","Punkte beschriften (0, A, B … / 1–5)",!d.nolab));
   if(t==="vpr")h+=row("Zeilen",`<input type="number" data-k="vr" data-n="1" min="10" max="300" step="1" value="${d.vr||40}">`)+row("Value Area %",`<input type="number" data-k="vva" data-n="1" min="10" max="100" step="1" value="${d.vva||70}">`);
   if(NOCOL.includes(t)&&t!=="pos")h+=`<div class="hint">Dieses Werkzeug färbt sich selbst (blau = steigend, rot = fallend). Einstellbar sind Koordinaten und Sichtbarkeit.</div>`;
@@ -88,7 +92,7 @@ function onInput(e){const t=e.target,d=cur;if(!d)return;const ds=t.dataset;
       else if(k==="fpx"||k==="ftl"){if(on)delete d[k];else d[k]=false}
       else{if(on)d[k]=true;else delete d[k]}}
     else if(t.type==="color"){if(HEX.test(t.value))d[k]=t.value}
-    else if(ds.n){const n=num(t.value);if(n==null||(k!=="w"&&n<=0&&k!=="fop"))delete d[k];else d[k]=k==="w"?Math.max(1,Math.min(4,Math.round(n))):n;if(k==="w"&&!d.w)d.w=2}
+    else if(ds.n){const n=num(t.value);if(n==null||(k!=="w"&&n<=0&&k!=="fop"&&k!=="lx"&&k!=="ly")||((k==="lx"||k==="ly")&&!n))delete d[k];else d[k]=k==="w"?Math.max(1,Math.min(4,Math.round(n))):n;if(k==="w"&&!d.w)d.w=2}
     else if(k==="fop"){const n=num(t.value);d.fop=n==null?15:Math.max(0,Math.min(100,n))}
     else if(k==="text"){d.text=t.value.slice(0,80);if(!d.text&&(d.type==="tl"||d.type==="plabel"||d.type==="aup"||d.type==="adn"))delete d.text}
     else if(k==="ds"){if(t.value==="s")delete d.ds;else d.ds=t.value}

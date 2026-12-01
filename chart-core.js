@@ -528,7 +528,11 @@ function dwHandles(d,L,k,tf){const {X,Y}=dwXY(L,k,tf),p=d.pts;
   if(d.type==="chan"&&p.length>1)hs.push({h:"off",x:(X(p[0].t)+X(p[1].t))/2,y:Y((p[0].p+p[1].p)/2+d.off)});
   return hs}
 function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
+// Info-Kästchen der zuletzt gezeichneten Zeichnungen (für Treffer und zum Verschieben): id → {x,y,w,h}
+const LBOX={};
 function dwHit(d,L,k,tf,x,y){const {X,Y}=dwXY(L,k,tf),p=d.pts,tol=7;
+  {const b=LBOX[d.id];if(b&&x>=b.x-3&&x<=b.x+b.w+3&&y>=b.y-3&&y<=b.y+b.h+3)return true}
+  if(typeof window!=="undefined"&&window.DW2&&DW2.draw[d.type])return DW2.hit(d,p.map(q=>({x:X(q.t),y:Y(q.p)})),x,y,{LB:LBOX});
   switch(d.type){
     case"hl":return Math.abs(y-Y(p[0].p))<tol;
     case"ray":return Math.abs(y-Y(p[0].p))<tol&&x>=X(p[0].t)-tol;
@@ -552,15 +556,19 @@ function drawDrawings(ctx,L,k,tf,list,sel,th){if(!L||!list||!list.length)return;
   ctx.save();ctx.beginPath();ctx.rect(0,0,pw,L.mainH);ctx.clip();
   const ln=(x1,y1,x2,y2,c,w,dash)=>{ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([])};
   const tx=(t,x,y,c,al,bold)=>{ctx.font=`${bold?"700 ":"600 "}11px "JetBrains Mono",ui-monospace,monospace`;ctx.textAlign=al||"left";ctx.textBaseline="middle";ctx.fillStyle=c;ctx.fillText(t,x,y)};
+  for(const q in LBOX)delete LBOX[q];
+  // Info-Kästchen: um d.lx/d.ly verschoben (im Chart ziehen oder im Einstellungsfenster), dünne Linie zurück zum Ursprung
+  const box=(d,x,y,w,h,fixed)=>{let bx=x,by=y;if(!fixed&&(d.lx||d.ly)){bx+=+d.lx||0;by+=+d.ly||0;ln(x+w/2,y+h/2,bx+w/2,by+h/2,ra(d.col||"#f0a33a",.45),1,[3,3])}LBOX[d.id]={x:bx,y:by,w,h,fx:!!fixed};return{x:bx,y:by,w,h}};
+  const H={ctx,X,Y,ln,tx,ra,fmt,nf,pw,L,k,tf,th,tIdx,F:1,LB:LBOX,box};
   list.forEach(d=>{const p=d.pts,c=d.col||"#f0a33a",w=+d.w||2,ds={d:[7,5],p:[2,4]}[d.ds]||[];if(!p||!p.length)return;
-    switch(d.type){
+    if(typeof window!=="undefined"&&window.DW2&&DW2.draw[d.type])DW2.draw[d.type](H,d,p.map(q=>({x:X(q.t),y:Y(q.p)})),c,w,ds);else switch(d.type){
       case"tl":{const e=tlEnds(d,X(p[0].t),Y(p[0].p),X(p[1].t),Y(p[1].p),pw);ln(e[0],e[1],e[2],e[3],c,w,ds);
         if(d.lbl){const xe=Math.min(e[2],pw-4);tx(fmt(L.P(e[3])),xe-4,e[3]-9,c,"right")}
         if(d.text)tx(d.text,(X(p[0].t)+X(p[1].t))/2,(Y(p[0].p)+Y(p[1].p))/2-10,c,"center",1);break}
       case"info":{if(p.length<2)break;const x1=X(p[0].t),x2=X(p[1].t),y1=Y(p[0].p),y2=Y(p[1].p);ln(x1,y1,x2,y2,c,w,ds);
         const pc=(p[1].p/p[0].p-1)*100,bars=Math.round(tIdx(k,p[1].t,tf)-tIdx(k,p[0].t,tf)),ms=Math.abs(p[1].t-p[0].t),dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.round(ms%36e5/6e4);
         const t1=`${fmt(p[1].p-p[0].p)} (${pc>=0?"+":""}${nf(pc,2)} %)`,t2=`${Math.abs(bars)} Kerzen · ${dd?dd+" T ":""}${hh?hh+" Std ":""}${!dd&&mm?mm+" Min":""}`.trim();
-        ctx.font='700 11px "JetBrains Mono",monospace';const tw=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width),bx=x2+10,by=y2-17;
+        ctx.font='700 11px "JetBrains Mono",monospace';const tw=Math.max(ctx.measureText(t1).width,ctx.measureText(t2).width),B=box(d,x2+10,y2-17,tw+12,34),bx=B.x,by=B.y;
         ctx.fillStyle=th.bg;ctx.globalAlpha=.88;ctx.fillRect(bx,by,tw+12,34);ctx.globalAlpha=1;ctx.strokeStyle=c;ctx.lineWidth=1;ctx.strokeRect(bx+.5,by+.5,tw+12,34);tx(t1,bx+6,by+10,c,null,1);tx(t2,bx+6,by+24,th.txt);break}
       case"plabel":{const ax=X(p[0].t),ay=Y(p[0].p),fs=+d.fs||12,t=(d.text?d.text+" ":"")+fmt(p[0].p);ctx.font=`700 ${fs}px "JetBrains Mono",ui-monospace,monospace`;const tw=ctx.measureText(t).width,hh=fs+8,bx=ax+10,by=ay-hh-8;
         ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx+2,by+hh);ctx.lineTo(bx+14,by+hh);ctx.closePath();ctx.fill();ctx.fillRect(bx,by,tw+12,hh);ctx.beginPath();ctx.arc(ax,ay,2.5,0,7);ctx.fill();
@@ -586,7 +594,7 @@ function drawDrawings(ctx,L,k,tf,list,sel,th){if(!L||!list||!list.length)return;
         const mx=(x1+x2)/2,my=(y1+y2)/2;if(pr)ln(mx,y1,mx,y2,col,1.5);else ln(x1,my,x2,my,col,1.5);
         const ex=pr?mx:x2,ey=pr?y2:my,a=Math.atan2(ey-(pr?y1:my),ex-(pr?mx:x1));ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-8*Math.cos(a-.5),ey-8*Math.sin(a-.5));ctx.lineTo(ex-8*Math.cos(a+.5),ey-8*Math.sin(a+.5));ctx.closePath();ctx.fill();
         let t;if(pr){const pc=(p[1].p/p[0].p-1)*100;t=`${fmt(p[1].p-p[0].p)} (${pc>=0?"+":""}${nf(pc,2)} %)`}else{const bars=Math.round(tIdx(k,p[1].t,tf)-tIdx(k,p[0].t,tf)),ms=Math.abs(p[1].t-p[0].t),dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.round(ms%36e5/6e4);t=`${bars} Kerzen · ${dd?dd+" T ":""}${hh?hh+" Std ":""}${!dd&&mm?mm+" Min":""}`.trim()}
-        ctx.font='700 11px "JetBrains Mono",monospace';const tw=ctx.measureText(t).width,lx=mx-tw/2-6,ly=pr?(up?ya-19:yb+4):yb+4;ctx.fillStyle=col;ctx.fillRect(lx,ly,tw+12,15);tx(t,lx+6,ly+7.5,"#fff");break}
+        ctx.font='700 11px "JetBrains Mono",monospace';const tw=ctx.measureText(t).width,B=box(d,mx-tw/2-6,pr?(up?ya-19:yb+4):yb+4,tw+12,15);ctx.fillStyle=col;ctx.fillRect(B.x,B.y,tw+12,15);tx(t,B.x+6,B.y+7.5,"#fff");break}
       case"fibx":{if(p.length<2)break;ln(X(p[0].t),Y(p[0].p),X(p[1].t),Y(p[1].p),ra(c,.6),1,[4,4]);if(p.length<3)break;ln(X(p[1].t),Y(p[1].p),X(p[2].t),Y(p[2].p),ra(c,.6),1,[4,4]);
         const dd=p[1].p-p[0].p,eL=d.fext==="l"||d.fext==="b",eR=d.fext==="r"||d.fext==="b",xa=eL?0:X(p[2].t),xb=eR?pw:Math.max(X(p[2].t)+60,X(p[2].t)+Math.abs(X(p[1].t)-X(p[0].t)));
         fibLv(d,FIBX).forEach(l=>{const v=l.v,pv=p[2].p+dd*v,y=Y(pv),main=v===1||v===1.618,cc=l.c||c,t=`${nf(v*100,1).replace(",0","")} %`+(d.fpx!==false?` (${fmt(pv)})`:"");ln(xa,y,xb,y,main||l.c?cc:ra(cc,.75),main?1.5:1,v===0?[3,3]:ds);if(eR)tx(t,pw-6,y-8,cc,"right");else tx(t,xb+4,y,cc)});
@@ -632,7 +640,7 @@ function drawDrawings(ctx,L,k,tf,list,sel,th){if(!L||!list||!list.length)return;
         const pc=(p[1].p/p[0].p-1)*100,bars=Math.round(tIdx(k,p[1].t,tf)-tIdx(k,p[0].t,tf));
         const t=`${pc>=0?"+":""}${nf(pc,2)} % · ${fmt(p[1].p-p[0].p)} · ${Math.abs(bars)} Kerzen`;ctx.font='700 11px "JetBrains Mono",monospace';const tw=ctx.measureText(t).width;
         // Ergebnis mit Abstand über bzw. unter der Box, damit es weder die Griffe noch ein Hoch/Tief-Schild direkt an der Kerze verdeckt
-        const lx=(x1+x2)/2-tw/2-6,top=Math.min(y1,y2),bot=Math.max(y1,y2);let ly=up?top-36:bot+22;if(ly<2)ly=bot+22;if(ly+15>L.mainH-2)ly=top-36;ctx.fillStyle=col;ctx.fillRect(lx,ly,tw+12,17);tx(t,lx+6,ly+8.5,"#fff");break}
+        const lx=(x1+x2)/2-tw/2-6,top=Math.min(y1,y2),bot=Math.max(y1,y2);let ly=up?top-36:bot+22;if(ly<2)ly=bot+22;if(ly+15>L.mainH-2)ly=top-36;const B=box(d,lx,ly,tw+12,17);ctx.fillStyle=col;ctx.fillRect(B.x,B.y,tw+12,17);tx(t,B.x+6,B.y+8.5,"#fff");break}
       case"chan":{if(p.length<2)break;const x1=X(p[0].t),x2=X(p[1].t),y1=Y(p[0].p),y2=Y(p[1].p),o=Y(p[0].p+(d.off||0))-y1;
         ctx.fillStyle=ra(d.fill||c,(d.fop!=null?+d.fop:8)/100);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x2,y2+o);ctx.lineTo(x1,y1+o);ctx.closePath();ctx.fill();
         ln(x1,y1,x2,y2,c,w,ds);ln(x1,y1+o,x2,y2+o,c,w,ds);ln(x1,y1+o/2,x2,y2+o/2,ra(c,.5),1,[4,4]);break}}
@@ -640,6 +648,6 @@ function drawDrawings(ctx,L,k,tf,list,sel,th){if(!L||!list||!list.length)return;
     if(sel===d.id&&!d.lock){dwHandles(d,L,k,tf).forEach(h=>{ctx.fillStyle=th.bg;ctx.strokeStyle=c;ctx.lineWidth=2;ctx.setLineDash([]);ctx.beginPath();if(h.s)ctx.rect(h.x-4.5,h.y-4.5,9,9);else ctx.arc(h.x,h.y,5,0,7);ctx.fill();ctx.stroke()})}});
   ctx.restore()}
 
-return{addTf:(k,ms,base)=>{TFMS[k]=ms;PIV[k]=PIV[base]||10},heatPal:t=>{PALTV=!!t},dfLevels,DEF,PIV,THEME,withDefaults,compute,draw,summary,fmt,tlab,vprofile,rkCol,heatCol,heatTxt,tIdx,idxT,drawDrawings,dwHandles,dwHit,DFIB,FIBX};
+return{addTf:(k,ms,base)=>{TFMS[k]=ms;PIV[k]=PIV[base]||10},heatPal:t=>{PALTV=!!t},dfLevels,DEF,PIV,THEME,withDefaults,compute,draw,summary,fmt,tlab,vprofile,rkCol,heatCol,heatTxt,tIdx,idxT,drawDrawings,dwHandles,dwHit,LBOX,DFIB,FIBX};
 })();
 if(typeof module!=="undefined")module.exports=CC;

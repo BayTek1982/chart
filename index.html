@@ -510,19 +510,31 @@ async function okxK(sym,tf,limit,endTime){if(CTF[tf]){const c=CTF[tf],r=await ok
   // Ist ein Teilabruf endgültig gescheitert: nur den lückenlosen neuesten Teil behalten (kein Loch mitten in den Kerzen); .part = unvollständig
   if(part){let i=res.length-1;while(i>0&&res[i].t-res[i-1].t<=st*1.6)i--;res=res.slice(i)}
   res=res.slice(-limit);if(part)res.part=true;return res}
-async function binK(sym,tf,limit,endTime){if(CTF[tf]){const c=CTF[tf];return ctfAgg(await binK(sym,c.base,1000,endTime),tf).slice(-limit)}
-  const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}USDT&interval=${tf}&limit=${Math.min(1000,limit)}${endTime?"&endTime="+endTime:""}`,15000);
+async function binK(sym,tf,limit,endTime,qt="USDT"){if(CTF[tf]){const c=CTF[tf];return ctfAgg(await binK(sym,c.base,1000,endTime,qt),tf).slice(-limit)}
+  const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}${qt}&interval=${tf}&limit=${Math.min(1000,limit)}${endTime?"&endTime="+endTime:""}`,15000);
   return Array.isArray(j)?j.map(r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5],b:+r[9]})):[]}
 // Kerzen von derselben Quelle wie der Chart (für höhere Zeitrahmen, ältere Kerzen usw.)
 // Kerzen einer der weiteren Börsen (ex.js); eigene Intervalle werden wie bei OKX aus dem Basis-Zeitrahmen zusammengesetzt
 async function exK(A,sym,tf,limit,endTime){if(CTF[tf]){const c=CTF[tf];return ctfAgg(await exK(A,sym,c.base,Math.min(limit*c.n,1000),endTime),tf).slice(-limit)}
   if(!A.tfs.includes(tf))throw new Error(`${A.short} hat den Zeitrahmen ${TFLAB[tf]||tf} nicht.`);return A.kl(sym,tf,Math.min(limit,1000),endTime)}
-function kFetch(sym,tf,limit,endTime){const A=EX.src(S.src);if(A)return exK(A,sym,tf,limit,endTime);return S.src==="OKX Perp"?okxK(sym,tf,Math.min(limit,1000),endTime):binK(sym,tf,limit,endTime)}
+// ---------- Kreuzkurse wie ETH/BTC oder SOL/ETH: direkt von Binance Spot, sonst aus den beiden USDT-Kursen berechnet ----------
+const isPair=s=>/^[A-Z0-9]{1,15}\/[A-Z0-9]{1,15}$/.test(String(s||""));
+const PAIRS=["ETH/BTC","SOL/BTC","XRP/BTC","BNB/BTC","DOGE/BTC","ADA/BTC","LINK/BTC","AVAX/BTC","SUI/BTC","LTC/BTC","TRX/BTC","DOT/BTC","SOL/ETH","LINK/ETH","BNB/ETH","XRP/ETH","BTC/ETH","BTC/PAXG","ETH/PAXG","HYPE/BTC"];
+const PDIRECT={}; // Paar → kommt direkt von Binance (true) oder wird berechnet (false)
+async function pairK(sym,tf,limit,endTime){const [a,b]=sym.split("/");
+  if(PDIRECT[sym]!==false){try{const k=await binK(a,tf,limit,endTime,b);if(k.length){PDIRECT[sym]=true;k.src="Binance";return k}}catch(e){}PDIRECT[sym]=false}
+  // berechnet: beide Coins gegen USDT (OKX Perpetual, sonst Binance) und je Kerze teilen
+  const get=async c=>{try{const k=await okxK(c,tf,Math.min(limit,1000),endTime);if(k.length)return k}catch(e){}return binK(c,tf,limit,endTime)};
+  const [ka,kb]=await Promise.all([get(a),get(b)]),mb=new Map(kb.map(x=>[x.t,x]));const out=[];
+  for(const x of ka){const y=mb.get(x.t);if(!y||!(y.o>0&&y.c>0))continue;const o=x.o/y.o,c=x.c/y.c;out.push({t:x.t,o,c,h:Math.max(o,c,x.h/y.c),l:Math.min(o,c,x.l/y.c),v:x.v})}
+  if(ka.part||kb.part)out.part=true;out.src="Berechnet";return out}
+setInterval(()=>{if(S.mkt==="k"&&isPair(S.sym)&&/Berechnet/.test(S.src||"")&&document.visibilityState==="visible"&&!(typeof RP!=="undefined"&&RP&&RP.full))load(true)},15000);
+function kFetch(sym,tf,limit,endTime){if(isPair(sym))return pairK(sym,tf,limit,endTime);const A=EX.src(S.src);if(A)return exK(A,sym,tf,limit,endTime);return S.src==="OKX Perp"?okxK(sym,tf,Math.min(limit,1000),endTime):binK(sym,tf,limit,endTime)}
 // Echte Aktie / echter Index zu einem Kürzel aus dem Coin-Scanner (stündliche Yahoo-Daten): „MCD“ → MCD, „068270“ → 068270.KS, „SAP“ → SAP.DE
 let STK=null;
 function stockOf(sym){if(!sym)return null;if(!STK){STK={};for(const x of S.list.a){if(x.g&&x.g.includes("cx")){STK[String(x.s).toUpperCase()]=x;continue}const b=String(x.s).replace(/\..*$/,"").replace(/[^A-Za-z0-9]/g,"").toUpperCase();if(!STK[b]||/^\w+$/.test(x.s))STK[b]=x;STK[String(x.s).toUpperCase()]=x}}return STK[String(sym).toUpperCase()]||null}
 // Ausgeschriebener Name zu einem Kürzel: Coin (feste Liste, CoinGecko), Markt einer Börse (Forex/Index …) oder Aktie
-function symName(sym,mkt){if(!sym)return"";if(mkt==="a"){const x=stockOf(sym);return x&&x.n||""}const e=S.list.k.find(x=>x.s===sym);
+function symName(sym,mkt){if(!sym)return"";if(isPair(sym)){const [a,b]=sym.split("/");return(symName(a,"k")||a)+" / "+(symName(b,"k")||b)}if(mkt==="a"){const x=stockOf(sym);return x&&x.n||""}const e=S.list.k.find(x=>x.s===sym);
   return(e&&e.nm)||CNAME[sym]||GECKO[sym]||(window.wlCoinName&&wlCoinName(sym))||(stockOf(sym)||{}).n||""}
 async function loadList(){const A=EX.get(S.ex);
   if(A)try{S.list.k=(await A.tick()).map(x=>({s:x.s,n:"Perp",nm:x.n||"",g:x.g||"",ex:A.id,v:x.v})).sort((a,b)=>b.v-a.v)}catch(e){}
@@ -532,6 +544,7 @@ async function loadList(){const A=EX.get(S.ex);
     S.list.k=t.filter(x=>/USDT$/.test(x.symbol)&&+x.closeTime>Date.now()-2*864e5).map(x=>({s:x.symbol.slice(0,-4),n:"",ex:"bin",v:+x.quoteVolume})).filter(x=>!/^(USDC|FDUSD|TUSD|USDP|DAI|EUR|BUSD|USD1)$/.test(x.s)).sort((a,b)=>b.v-a.v)}catch(e){}
   try{const j=await getJSON(RAW+"gz_1d.json?t="+Math.floor(Date.now()/36e5),40000);S.list.a=(j.items||[]).map(x=>({s:x.y,n:x.n,c:x.c,g:Array.isArray(x.g)?x.g:[],p:Array.isArray(x.m)&&x.m.length?+x.m[x.m.length-1]:null,ch:typeof x.ch==="number"?x.ch:null}));STK=null;if(typeof legend==="function")try{legend()}catch(e){}}catch(e){}}
 async function klines(s=S.sym,tf=S.tf,mkt=S.mkt,quiet){
+  if(mkt==="k"&&isPair(s)){const k=await pairK(s,tf,1000);if(!k.length)throw new Error(`${s}: keine Kurse gefunden.`);return{src:k.src==="Binance"?"Binance":"Berechnet (OKX)",k}}
   if(mkt==="k"){const A=EX.get(S.ex);
     // gewählte Börse zuerst; liefert sie nichts, auf OKX bzw. Binance ausweichen (mit Hinweis)
     if(A){try{const k=await exK(A,s,tf,1000);if(k.length)return{src:A.name,k}}catch(e){}if(!quiet)toast(`${A.short}: ${s} nicht gefunden oder nicht erreichbar – zeige eine andere Börse`)}
@@ -781,7 +794,7 @@ const YEX={HK:"HKEX",T:"TSE",KS:"KRX",DE:"XETR",PA:"EURONEXT",AS:"EURONEXT",BR:"
 const TVIDX={"^GSPC":"SP:SPX","^NDX":"NASDAQ:NDX","^DJI":"DJ:DJI","^RUT":"TVC:RUT","^GDAXI":"XETR:DAX","^MDAXI":"XETR:MDAX","^TECDAX":"XETR:TDXP","^STOXX50E":"TVC:SX5E","^HSI":"TVC:HSI","^N225":"TVC:NI225","^KS11":"TVC:KOSPI","GC=F":"COMEX:GC1!","SI=F":"COMEX:SI1!","CL=F":"NYMEX:CL1!","BZ=F":"TVC:UKOIL","NG=F":"NYMEX:NG1!","HG=F":"COMEX:HG1!","PL=F":"NYMEX:PL1!","PA=F":"NYMEX:PA1!","DX-Y.NYB":"TVC:DXY"};
 // Währungspaare aus dem Coin-Scanner (Yahoo-Kürzel „EURUSD=X“) → TradingView „FX:EURUSD“
 for(const p of["EURUSD","GBPUSD","AUDUSD","NZDUSD","USDJPY","USDCHF","USDCAD","EURJPY","EURGBP","EURCHF","GBPJPY"])TVIDX[p+"=X"]="FX:"+p;
-function tvSym(){if(S.mkt==="k"){const A=EX.src(S.src);if(A)return A.tv(S.sym)}if(S.mkt==="k")return/OKX/.test(S.src)?"OKX:"+S.sym+"USDT.P":"BINANCE:"+S.sym+"USDT";const y=S.sym;if(TVIDX[y])return TVIDX[y];
+function tvSym(){if(S.mkt==="k"&&isPair(S.sym))return"BINANCE:"+S.sym.replace("/","");if(S.mkt==="k"){const A=EX.src(S.src);if(A)return A.tv(S.sym)}if(S.mkt==="k")return/OKX/.test(S.src)?"OKX:"+S.sym+"USDT.P":"BINANCE:"+S.sym+"USDT";const y=S.sym;if(TVIDX[y])return TVIDX[y];
   const m=y.match(/^(.+)\.([A-Z]{1,2})$/);if(m&&YEX[m[2]])return YEX[m[2]]+":"+(m[2]==="HK"?m[1].replace(/^0+/,""):m[1].replace(/-/g,"_"));return y.replace(/-/g,".")}
 const tvUrl=()=>`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSym())}&interval=${{"1m":"1","3m":"3","5m":"5","15m":"15","30m":"30","1h":"60","2h":"120","4h":"240","12h":"720","1d":"D","1w":"W","1M":"M"}[S.tf]||tvCtf()}`;
 function tvCtf(){const c=CTF[S.tf];if(!c)return"D";const m=c.ms/6e4;return c.wk?(m/10080)+"W":m%1440===0?(m/1440)+"D":String(m)}
@@ -877,7 +890,7 @@ function paint(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const 
   // Setz-Markierung: Ring an der Stelle, an der der nächste Punkt landet (Handy und PC)
   if(L&&S.cross&&S.cross.y<L.mainH&&S.cross.x<=L.pw&&(PLC||S.pend||(S.tool&&plcOk(S.tool))))safe(()=>{ctx.save();ctx.lineWidth=2;ctx.strokeStyle=th.bg;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,7.5,0,7);ctx.stroke();ctx.strokeStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,6,0,7);ctx.stroke();ctx.fillStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,1.8,0,7);ctx.fill();ctx.restore();ptag(S.cross.x,S.cross.y,L.P(S.cross.y),th.gold,S.cross.y>34,th)});if(L&&S.k.length&&!S.indHide){safe(()=>bsiPaint(th));safe(()=>bftPaint(th));safe(()=>bft2Paint(th));safe(()=>bwiPaint(th));if(window.bpsPaint)safe(()=>bpsPaint(th));safe(()=>bodMain(th));safe(()=>bodPaint(th));safe(()=>jraPaint(th))}safe(heatPaint);safe(rkPaint);{let m=LWN;(L&&L.lbR||[]).forEach(r=>{if(r.w>m)m=r.w});const old=S.lblW;S.lblW=m;if(S.keepR&&S._krN>0&&m>old+20&&!S._kr){S._kr=1;requestAnimationFrame(()=>{S._kr=0;paint()})}}if(PLC&&!S.tool&&!S.pend)plcEnd();renderEbar();ohlc();$("autoB").hidden=!(S.view&&S.view.man);
   // 🔔＋ am Fadenkreuz (wie das „+“ an der Preisskala in TradingView): Alarm beim Preis unter dem Fadenkreuz
-  {const b=$("axAl"),c=S.cross,ok=L&&c&&S.k.length&&S.mkt==="k"&&!S.tool&&!S.pend&&!S.dwd&&c.y>4&&c.y<L.mainH-4&&c.x<=L.pw;b.hidden=!ok;if(ok){const h=b.offsetHeight||22;b.style.left=Math.max(0,L.pw-(b.offsetWidth||44)-3)+"px";b.style.top=Math.max(0,c.y-h/2)+"px"}}})}
+  {const b=$("axAl"),c=S.cross,ok=L&&c&&S.k.length&&S.mkt==="k"&&!isPair(S.sym)&&!S.tool&&!S.pend&&!S.dwd&&c.y>4&&c.y<L.mainH-4&&c.x<=L.pw;b.hidden=!ok;if(ok){const h=b.offsetHeight||22;b.style.left=Math.max(0,L.pw-(b.offsetWidth||44)-3)+"px";b.style.top=Math.max(0,c.y-h/2)+"px"}}})}
 // Restzeit bis zum Schluss der laufenden Kerze (unter dem Kurs in der Preisskala)
 function cdText(){if(S.mkt!=="k"||!SRCOK()||!S.kO.length||S.kSym!==S.sym)return"";const t0=S.kO[S.kO.length-1].t,st=KSTEP[S.tf]||0;let end=t0+st;
   if(S.tf==="1M"){const d=new Date(t0);end=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)}
@@ -1248,13 +1261,18 @@ const CNAME={BTC:"Bitcoin",ETH:"Ethereum",SOL:"Solana",XRP:"Ripple XRP",BNB:"BNB
 const GECKO={},norm=t=>String(t||"").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Z0-9]/g,"");
 let geT=0,geQ="";
 function sugList(q){const Q=norm(q),out=[];if(!Q)return out;const seen=new Set();
+  // Kreuzkurse: „ETH/BTC“, „ETHBTC“ oder „eth btc“ → Paar vorschlagen; dazu die bekannten Paare per Name/Kürzel
+  {const have=new Set(S.list.k.map(x=>x.s)),U=q.trim().toUpperCase().replace(/[^A-Z0-9/ ]/g,"");let a=null,b=null;const m=U.match(/^([A-Z0-9]+)[\/ ]+([A-Z0-9]+)$/);
+    if(m){a=m[1];b=m[2]}else for(const qt of["USDT","USDC","BTC","ETH","BNB","PAXG","SOL"])if(U.length>qt.length+1&&U.endsWith(qt)&&qt!=="USDT"&&qt!=="USDC"){a=U.slice(0,-qt.length);b=qt;break}
+    if(a&&b&&a!==b&&(have.has(a)||CNAME[a])&&(have.has(b)||CNAME[b]))out.push({s:a+"/"+b,m:"k",n:`${CNAME[a]||a} / ${CNAME[b]||b}`,pair:1,sc:-1,r:-1});
+    PAIRS.forEach((p,i)=>{if(out.some(o=>o.s===p))return;const [x,y]=p.split("/"),nm=`${CNAME[x]||x} / ${CNAME[y]||y}`;if(norm(p.replace("/","")).startsWith(Q)||norm(p).startsWith(Q)||(Q.length>=4&&norm(nm).includes(Q))||Q==="PAAR"||Q==="PAARE"||Q==="KREUZ")out.push({s:p,m:"k",n:nm,pair:1,sc:/^(PAARE?|KREUZ)$/.test(Q)?0:5,r:-100+i})})}
   const score=(sym,name)=>{const S0=norm(sym),N=norm(name);if(S0===Q)return 0;if(N===Q)return 1;if(N.startsWith(Q))return 2;if(S0.startsWith(Q))return 3;if(N.includes(Q))return 4;return 9};
   // Märkte der weiteren Börsen können eine Gruppe (Forex, Index, Rohstoff, Aktie) und einen lesbaren Namen mitbringen
   S.list.k.forEach((x,i)=>{const n=x.nm||(x.g?"":CNAME[x.s]||GECKO[x.s])||"",sc=Math.min(score(x.s,n),x.g&&norm(x.g).startsWith(Q)?4:9);if(sc<9){out.push({s:x.s,m:"k",n:n||(x.g?"":"Krypto"),g:x.g||"",ex:x.ex,sc,r:i});seen.add("k"+x.s)}});
   S.list.a.forEach((x,i)=>{const sc=score(x.s.replace(/\..*$/,""),x.n);if(sc<9)out.push({s:x.s,m:"a",n:x.n||"Aktie / Index",sc,r:5000+i})});
   return out.sort((a,b)=>a.sc-b.sc||a.r-b.r).slice(0,30)}
 function showSug(){const q=$("sym").value.trim();if(!q){$("sug").hidden=true;return}const m=sugList(q);sugI=m.length?0:-1;
-  $("sug").innerHTML=m.length?m.map((x,i)=>`<button data-s="${esc(x.s)}" data-m="${x.m}" class="${i===0?"on":""}"><b>${x.m==="k"&&window.wlFlag&&wlFlag(x.s)?`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${wlFlag(x.s)};margin-right:6px"></i>`:""}${esc(x.s)}${x.m==="k"?(x.ex==="bin"?"<small>USDT</small>":"<small>USDT.P</small>"):""}</b><small>${esc(x.n)}${x.g?" · "+esc(x.g):""}${x.m==="a"?" · Aktie":x.ex==="okx"?' · <span class="exT okx">OKX Perp</span>':EX.get(x.ex)?` · <span class="exT okx">${esc(EX.get(x.ex).name)}</span>`:' · <span class="exT">Binance Spot</span>'}</small></button>`).join(""):`<div class="sugE">Suche „${esc(q)}“ …</div>`;
+  $("sug").innerHTML=m.length?m.map((x,i)=>`<button data-s="${esc(x.s)}" data-m="${x.m}" class="${i===0?"on":""}"><b>${x.m==="k"&&window.wlFlag&&wlFlag(x.s)?`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${wlFlag(x.s)};margin-right:6px"></i>`:""}${esc(x.s)}${x.pair?"":x.m==="k"?(x.ex==="bin"?"<small>USDT</small>":"<small>USDT.P</small>"):""}</b><small>${esc(x.n)}${x.g?" · "+esc(x.g):""}${x.pair?' · <span class="exT">Kreuzkurs</span>':x.m==="a"?" · Aktie":x.ex==="okx"?' · <span class="exT okx">OKX Perp</span>':EX.get(x.ex)?` · <span class="exT okx">${esc(EX.get(x.ex).name)}</span>`:' · <span class="exT">Binance Spot</span>'}</small></button>`).join(""):`<div class="sugE">Suche „${esc(q)}“ …</div>`;
   $("sug").hidden=false;
   // Namenssuche (z. B. „Bitcoin“) über CoinGecko, nur Coins, die es an der Börse gibt
   const Q=norm(q);if(Q.length>=3&&Q!==geQ){clearTimeout(geT);geT=setTimeout(async()=>{geQ=Q;try{const j=await getJSON("https://api.coingecko.com/api/v3/search?query="+encodeURIComponent(q),8000);
@@ -1674,7 +1692,7 @@ function wsStart(){if(document.documentElement.classList.contains("split")){wsSt
   if(!SRCOK()||!S.kO.length){wsStop();wsKey="";liveState(false,S.kO.length?"ohne Live":"–");return}
   if(ws&&wsKey===key&&ws.readyState<2)return;wsStop();wsKey=key;liveState(false,"verbinde …");let got=false;const okx=S.src==="OKX Perp",A=EX.src(S.src),sym=S.sym,tf=CTF[S.tf]?CTF[S.tf].base:S.tf;
   $("live").title="Live-Verbindung zu "+(A?A.name:okx?"OKX (Perpetual)":"Binance (Spot)");
-  let sock;try{sock=new WebSocket(A?A.ws.url(sym,tf):okx?"wss://ws.okx.com:8443/ws/v5/business":WSU[wsI%WSU.length]+S.sym.toLowerCase()+"usdt@kline_"+tf)}catch(e){return}
+  let sock;try{sock=new WebSocket(A?A.ws.url(sym,tf):okx?"wss://ws.okx.com:8443/ws/v5/business":WSU[wsI%WSU.length]+(isPair(S.sym)?S.sym.replace("/","").toLowerCase():S.sym.toLowerCase()+"usdt")+"@kline_"+tf)}catch(e){return}
   ws=sock;
   // weitere Börsen (ex.js): anmelden, wach halten, jede Nachricht in eine Kerze übersetzen
   if(A){if(A.ws.binary)sock.binaryType="arraybuffer";
@@ -1699,7 +1717,7 @@ function ctfLive(q){const key=S.tf,c=CTF[key],a=S.kO,n=a.length;if(!c||!n)return
   CTFL.rows.set(t,{h:+q.h,l:+q.l,v:+q.v});let h=CTFL.h0,l=CTFL.l0,v=CTFL.v0;
   CTFL.rows.forEach((r,tt)=>{h=Math.max(h,r.h);l=Math.min(l,r.l);if(CTFL.old&&tt===CTFL.first){if(CTFL.vf==null)CTFL.vf=r.v;v+=r.v-CTFL.vf}else v+=r.v});
   return{t:b,o:CTFL.o,h,l,c:+q.c,v,i:key,s:q.s}}
-function tick(q){if(RP&&RP.full)return;if(CTF[S.tf]&&q.i===CTF[S.tf].base){q=ctfLive(q);if(!q)return}const a=S.kO,n=a.length;if(!n||q.i!==S.tf||q.s!==S.sym+"USDT")return;
+function tick(q){if(RP&&RP.full)return;if(CTF[S.tf]&&q.i===CTF[S.tf].base){q=ctfLive(q);if(!q)return}const a=S.kO,n=a.length;if(!n||q.i!==S.tf||q.s!==(isPair(S.sym)?S.sym.replace("/",""):S.sym+"USDT"))return;
   const c={t:+q.t,o:+q.o,h:+q.h,l:+q.l,c:+q.c,v:+q.v,b:+q.V},last=a[n-1];if(!(c.c>0)||c.t<last.t)return;
   // Dazwischen fehlen Kerzen (z. B. Handy war im Ruhezustand): nicht einfach anhängen, sondern sauber neu laden
   if(KSTEP[S.tf]&&c.t-last.t>KSTEP[S.tf]*1.6){if(Date.now()-gapT>15000){gapT=Date.now();load(true)}return}
@@ -2685,7 +2703,7 @@ function bsVP(th){const c=xcfg("bsi"),R=BS.R;if(!c.vpOn||!R.M.vp||!L)return;cons
 </script>
 <script src="bps.js?v=9"></script>
 <script src="dw.js?v=7"></script>
-<script src="wl.js?v=19"></script>
+<script src="wl.js?v=20"></script>
 <script src="al.js?v=5"></script>
 <script src="split.js?v=1"></script>
 </body>

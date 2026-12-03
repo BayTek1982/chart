@@ -460,6 +460,14 @@ function toast(t){const d=document.createElement("div");d.className="toast";d.te
 const SLOT=+(new URLSearchParams(location.search).get("slot"))||0,SLOTSYM=["BTC","BTC","ETH","SOL","XRP","BNB","DOGE"];
 if(SLOT)document.documentElement.classList.add("emb");
 const savedMain=LS("blc1")||LS("bcb1")||{};
+// Sicherung per Link einspielen: chart.kompassapps.de/?import=start.json (Datei liegt auf dieser Seite). Überschreibt Watchlisten, Fähnchen, Zeichnungen und Ansicht;
+// die Indikator-Einstellungen dieses Geräts und alles, was nicht in der Datei steht (z. B. Alarme), bleiben. Danach verschwindet ?import aus der Adresse.
+{const imp=new URLSearchParams(location.search).get("import");if(imp&&!/[?&]slot=/.test(location.search)){const clean=()=>history.replaceState(null,"",location.pathname+location.hash);
+  if(!/^[A-Za-z0-9._-]{1,60}\.json$/.test(imp)){clean()}else fetch(imp,{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(o=>{if(!o||o.app!=="bayazit-live-chart"||!o.data||typeof o.data!=="object"){alert("Die Sicherung „"+imp+"“ wurde nicht gefunden oder ist ungültig.");clean();return}
+    const ks=Object.keys(o.data).filter(k=>/^(blc|bcb)/.test(k)&&typeof o.data[k]==="string"),dt=o.t?new Date(o.t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"unbekannt";
+    if(!ks.length||!confirm(`Sicherung vom ${dt} einspielen?\n\nErsetzt auf diesem Gerät: Watchlisten, Fähnchen, Zeichnungen, Ansicht und Layout.\nDie Indikator-Einstellungen und deine Alarme bleiben.`)){clean();return}
+    let n=0;for(const k of ks){try{let w=JSON.parse(o.data[k]);if(k==="blc1"){const cur=JSON.parse(localStorage.getItem("blc1")||"{}");delete w.cfg;w=Object.assign({},cur,w);if(cur.cfg)w.cfg=cur.cfg}localStorage.setItem(k,JSON.stringify(w));n++}catch(e){}}
+    try{localStorage.setItem("blcStart","1")}catch(e){}location.replace(location.pathname+location.hash)}).catch(()=>{alert("Die Sicherung konnte nicht geladen werden – bitte Internet prüfen.");clean()})}}
 // Startdaten (start.json): Ein leerer Browser – neues Gerät oder gelöschte Daten – übernimmt einmal die gespeicherten Watchlisten, Fähnchen, Zeichnungen und Ansicht.
 // Die Indikator-Einstellungen bleiben dabei Standard (nur die gespeicherten Profile kommen mit). Danach wird die Seite einmal neu geladen.
 if(!/[?&]slot=/.test(location.search)&&!localStorage.getItem("blcStart")&&!localStorage.getItem("blcWl")){try{localStorage.setItem("blcStart","1")}catch(e){}

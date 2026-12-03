@@ -6,9 +6,9 @@ const okFlx=a=>(Array.isArray(a)?a:[]).slice(0,20).map(c=>typeof c==="string"&&/
 let FLX=[],FL=FL0;const mkFL=()=>{FL=FL0.concat(FLX.map(c=>c?[c,"Eigen"]:null))};
 const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 // Listen und Fähnchen prüfen (aus dem Speicher oder aus einem Übertragungs-Link): nur Text-Symbole, Fähnchen nur 1–7 – sonst kann ein kaputter Link die Seite lahmlegen
-const okLists=a=>(Array.isArray(a)?a:[]).filter(l=>l&&typeof l==="object"&&Array.isArray(l.items)).slice(0,50).map(l=>{const o={name:String(l.name||"Liste").slice(0,60),items:l.items.filter(s=>typeof s==="string"&&s).map(s=>s.startsWith("###")?"###"+s.slice(3,63):s.toUpperCase().replace(/[^A-Z0-9.]/g,"").replace(/^\.+|\.+$/g,"").slice(0,20)).filter(Boolean).slice(0,1000)};
+const okLists=a=>(Array.isArray(a)?a:[]).filter(l=>l&&typeof l==="object"&&Array.isArray(l.items)).slice(0,50).map(l=>{const o={name:String(l.name||"Liste").slice(0,60),items:l.items.filter(s=>typeof s==="string"&&s).map(s=>s.startsWith("###")?"###"+s.slice(3,63):s.toUpperCase().replace(/[^A-Z0-9./]/g,"").replace(/^[./]+|[./]+$/g,"").slice(0,24)).filter(Boolean).slice(0,1000)};
   if(l.sort&&typeof l.sort==="object"&&typeof l.sort.k==="string")o.sort={k:l.sort.k.replace(/[^a-z]/g,""),d:l.sort.d<0?-1:1};if(l.fav===true)o.fav=true;if(typeof l.used==="number"&&isFinite(l.used))o.used=l.used;return o});
-const okFlags=f=>{const o={};if(f&&typeof f==="object")for(const s of Object.keys(f)){const v=f[s];if(Number.isInteger(v)&&v>=1&&FL[v]&&/^[A-Z0-9.]{1,20}$/.test(s))o[s]=v}return o};
+const okFlags=f=>{const o={};if(f&&typeof f==="object")for(const s of Object.keys(f)){const v=f[s];if(Number.isInteger(v)&&v>=1&&FL[v]&&/^[A-Z0-9./]{1,24}$/.test(s))o[s]=v}return o};
 try{FLX=okFlx(JSON.parse(localStorage.getItem("blcFlagX")))}catch(e){}mkFL();
 const W=ld("blcWl",null)||{cur:0,lists:[]};W.lists=okLists(W.lists);if(!W.lists.length)W.lists=[{name:"A Krypto OKX",items:["BTC","ETH","SOL","XRP","BNB","DOGE"]}];W.cur=W.lists[+W.cur]?+W.cur:0;
 const SORTS=[["eigen","Benutzerdefinierte Reihenfolge"],["sym","Nach Symbol"],["preis","Nach letztem Preis"],["ver","Nach Veränderung"],["verp","Nach Veränderung (%)"],["flag","Nach Fähnchen"],["vol","Nach Volumen"]];
@@ -34,7 +34,7 @@ const TVX={XETR:".DE",FWB:".DE",GETTEX:".DE",TRADEGATE:".DE",SWB:".DE",KRX:".KS"
 const sfxOf=s=>{const i=s.lastIndexOf(".");return i>0&&SFX[s.slice(i)]?s.slice(i):""},baseOf=s=>sfxOf(s)?s.replace(/\.[A-Z]+$/,""):s;
 // Krypto-Gesamtmarkt aus dem Coin-Scanner (TOTAL, TOTAL2, TOTAL3, BTC.D, ETH.D) – in TradingView unter CRYPTOCAP:
 const isCX=s=>/^(TOTAL[23]?|[A-Z]{2,5}\.D)$/.test(s);
-const tvOf=s=>{if(isCX(s))return"CRYPTOCAP:"+s;const x=sfxOf(s);return x?SFX[x][0]+":"+(x===".HK"?baseOf(s).replace(/^0+(?=.)/,""):baseOf(s)):""};
+const tvOf=s=>{if(isCX(s))return"CRYPTOCAP:"+s;if(s.includes("/"))return"BINANCE:"+s.replace("/","");const x=sfxOf(s);return x?SFX[x][0]+":"+(x===".HK"?baseOf(s).replace(/^0+(?=.)/,""):baseOf(s)):""};
 // Andere Schreibweisen desselben Kürzels: die Aktie an einer Heimatbörse bzw. zurück zum einfachen Kürzel (Perp / US-Aktie)
 const alts=s=>{const b=baseOf(s),o=[];if(isCX(s))return o;if(s.includes(".")&&b!==s)o.push(b);for(const x of(typeof S!=="undefined"&&S.list&&S.list.a)||[]){const y=String(x.s).toUpperCase();if(y!==s&&sfxOf(y)&&baseOf(y)===b&&/^[A-Z0-9.]{1,20}$/.test(y)&&!o.includes(y))o.push(y)}return o.slice(0,4)};
 // Ein Kürzel in den Listen ersetzen; Fähnchen und Notiz gehen mit
@@ -44,7 +44,7 @@ const coinName=s=>(typeof CNAME!=="undefined"&&CNAME[s])||(typeof GECKO!=="undef
 function alarmDist(){const o={};let A=[];try{A=JSON.parse(localStorage.getItem("blcAlarms"))||[]}catch(e){}for(const a of Array.isArray(A)?A:[]){if(!a||!a.on||!a.sym||a.c==="mv"||!(a.p>0))continue;const q=Q[a.sym];if(!q||!q.p)continue;const d=(a.p/q.p-1)*100;if(o[a.sym]==null||Math.abs(d)<Math.abs(o[a.sym]))o[a.sym]=d}return o}
 let menu=null,impTxt="",impName="",sortOpen=false,FLAG=okFlags(ld("blcFlag",{})),FF=(v=>Array.isArray(v)?v.map(Number):+v?[+v]:[])(ld("blcWlFilt",[])),edit=false,imp=false,pop=null,Q={},qT=0,qBusy=false;
 // Notiz je Coin (z. B. „wartet auf 0,618“): steht klein unter dem Symbol
-const okNotes=n=>{const o={};if(n&&typeof n==="object")for(const s of Object.keys(n))if(/^[A-Z0-9.]{1,20}$/.test(s)&&typeof n[s]==="string"&&n[s].trim())o[s]=n[s].trim().slice(0,80);return o};
+const okNotes=n=>{const o={};if(n&&typeof n==="object")for(const s of Object.keys(n))if(/^[A-Z0-9./]{1,24}$/.test(s)&&typeof n[s]==="string"&&n[s].trim())o[s]=n[s].trim().slice(0,80);return o};
 let NOTE=okNotes(ld("blcNote",{}));
 const saveW=()=>sv("blcWl",W),saveF=()=>sv("blcFlag",FLAG),L=()=>W.lists[W.cur]||W.lists[0];
 // Fähnchen-Filter: mehrere Farben gleichzeitig wählbar (Reihenfolge = Reihenfolge der Gruppen), bleibt über den Neustart erhalten
@@ -68,7 +68,7 @@ async function quotes(){if(qBusy)return;qBusy=true;try{
   if(A){const q={};(await A.tick()).forEach(x=>{q[x.s]={p:x.p,ch:x.ch,d:x.d,v:x.v,h:x.h,l:x.l}});Q=q;if(A.id!=="bitget")dayOpen(A.id,async(s,t0)=>{const a=await A.kl(s,"1d",2),c=a.find(x=>x.t===t0);return c?c.o:0},q)}
   else if(S.ex==="okx"){const j=await getJSON("https://www.okx.com/api/v5/market/tickers?instType=SWAP",10000);const q={};
     for(const x of j.data||[])if(/-USDT-SWAP$/.test(x.instId)){const o=+x.sodUtc0||+x.open24h;q[x.instId.slice(0,-10)]={p:+x.last,ch:o?(+x.last/o-1)*100:null,d:o?+x.last-o:null,v:+x.volCcy24h*+x.last,h:+x.high24h||null,l:+x.low24h||null}}Q=q}
-  else{const syms=[...new Set(W.lists.flatMap(l=>l.items).filter(s=>!s.startsWith("###")))];if(syms.length){
+  else{const syms=[...new Set(W.lists.flatMap(l=>l.items).filter(s=>!s.startsWith("###")&&!s.includes(".")).flatMap(s=>s.includes("/")?s.split("/"):[s]))];if(syms.length){
     const j=await getJSON(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(syms.map(s=>s+"USDT")))}`,10000).catch(async()=>{
       const a=await getJSON("https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI",15000);return a.map(x=>({symbol:x.symbol,lastPrice:x.lastPrice,highPrice:x.highPrice,lowPrice:x.lowPrice,priceChange:x.lastPrice-x.openPrice,quoteVolume:x.quoteVolume,priceChangePercent:x.openPrice>0?((x.lastPrice/x.openPrice-1)*100):null}))});
     const q={};for(const x of j||[])if(/USDT$/.test(x.symbol))q[x.symbol.slice(0,-4)]={p:+x.lastPrice,ch:x.priceChangePercent==null?null:+x.priceChangePercent,d:x.priceChange==null?null:+x.priceChange,v:+x.quoteVolume||0,h:+x.highPrice||null,l:+x.lowPrice||null};Q=q;dayOpen("binance",async(s,t0)=>{const a=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=${s}USDT&interval=1d&limit=2`,10000),c=(Array.isArray(a)?a:[]).find(r=>+r[0]===t0);return c?+c[1]:0},q)}}
@@ -107,7 +107,7 @@ function draw(){const b=$("wlBody");if(!b)return;const l=L(),cur=S.sym;
   // Kopfzeile wie in TradingView: Spalte antippen = sortieren, noch einmal = umdrehen, drittes Mal = eigene Reihenfolge
   h+=`<div class="wlTbl${fW<1?" eng":""}"><div style="min-width:${fW<=.5?Math.round(84+sumW*.5+gaps):0}px"><div class="wlHd" style="grid-template-columns:minmax(0,1fr) ${gw}">${[{s:"sym",t:"Symbol"}].concat(C).map(c=>c.s?`<button data-hs="${c.s}" class="${so.k===c.s?"on":""}" title="Nach ${c.t} sortieren">${c.t}${so.k===c.s?(so.d>0?" ▲":" ▼"):""}</button>`:`<span>${c.t}</span>`).join("")}</div><div class="wlRows">`;let n=0;
   // Kurs einer Zeile: Perp der gewählten Börse, sonst die echte Aktie aus dem Coin-Scanner (stündlich, nicht live) – gilt auch für das Sortieren
-  const qOf=s=>{const dot=s.includes("."),q=dot?null:Q[s];if(q&&q.p)return q;const x=stk(s);return x&&x.p?{p:x.p,ch:x.ch,d:x.ch!=null?x.p-x.p/(1+x.ch/100):null,v:null,h:null,l:null,a:x.s}:dot?{a:x?x.s:s}:{}};
+  const qOf=s=>{if(s.includes("/")){const [a,b]=s.split("/"),x=Q[a],y=Q[b];if(!x||!y||!x.p||!y.p)return{};const p=x.p/y.p,ch=x.ch!=null&&y.ch!=null?((1+x.ch/100)/(1+y.ch/100)-1)*100:null;return{p,ch,d:ch!=null?p-p/(1+ch/100):null,v:null,h:null,l:null,pr:1}}const dot=s.includes("."),q=dot?null:Q[s];if(q&&q.p)return q;const x=stk(s);return x&&x.p?{p:x.p,ch:x.ch,d:x.ch!=null?x.p-x.p/(1+x.ch/100):null,v:null,h:null,l:null,a:x.s}:dot?{a:x?x.s:s}:{}};
   const val=s=>{const q=qOf(s);return so.k==="sym"?s:so.k==="preis"?q.p:so.k==="ver"?q.d:so.k==="verp"?q.ch:so.k==="flag"?(FLAG[s]||99):so.k==="vol"?q.v:so.k==="ald"?(AD[s]==null?null:Math.abs(AD[s])):0};
   const srt=a=>sorted?a.slice().sort((a,b)=>{const x=val(a),y=val(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return-1;return(typeof x==="string"?x.localeCompare(y):x-y)*so.d}):a;
   const isS=s=>s.startsWith("###"),canEd=edit&&!FF.length&&!sorted&&V.grp==="sec";
@@ -125,7 +125,7 @@ function draw(){const b=$("wlBody");if(!b)return;const l=L(),cur=S.sym;
     const cell=c=>c.k==="last"?`<span class="px">${q.p?CC.fmt(q.p):"–"}</span>`:c.k==="chg"?`<span class="ch ${up}">${q.d==null||!isFinite(q.d)?"–":(q.d>=0?"+":"−")+CC.fmt(Math.abs(q.d))}</span>`:c.k==="chgp"?`<span class="ch ${up}">${pct(q.ch)}</span>`
       :c.k==="vol"?`<span class="px vo">${fmtVol(q.v)}</span>`:c.k==="hl"?`<span class="px hl">${q.h?CC.fmt(q.h):"–"}<br>${q.l?CC.fmt(q.l):"–"}</span>`:`<span class="px vo">${AD[s]==null?"–":(AD[s]>=0?"+":"")+AD[s].toFixed(1).replace(".",",")+" %"}</span>`;
     h+=`<div class="wlRow${isCur?" cur":""}" style="grid-template-columns:18px minmax(0,1fr) ${gw} auto" data-s="${esc(s)}"${q.a?` data-y="${esc(q.a)}" title="Echte Aktie aus dem Coin-Scanner – stündlich aktualisiert, nicht live"`:cn?` title="${esc(cn)}"`:""} data-i="${canEd?i:-1}" ${canEd?'draggable="true"':""}><button class="fl${f?" set":""}" data-fl="${esc(s)}" style="--c:${f?FL[f][0]:"transparent"}" title="Fähnchen"></button>
-      <span class="sy">${lg}${nm?`${esc(nm)}<small> ${esc(s)}</small>`:`${esc(baseOf(s))}<small>${q.a?esc(sfxOf(s)):S.ex!=="binance"?".P":""}</small>`}${q.a?`<span class="tg">${isCX(s)?"Markt":"Aktie"}</span>`:""}${!nm&&V.sub&&cn?`<span class="cn">${esc(cn)}</span>`:""}${NOTE[s]?`<span class="nt">${esc(NOTE[s])}</span>`:""}</span>${C.map(cell).join("")}
+      <span class="sy">${lg}${nm?`${esc(nm)}<small> ${esc(s)}</small>`:`${esc(baseOf(s))}<small>${q.a?esc(sfxOf(s)):q.pr?"":S.ex!=="binance"?".P":""}</small>`}${q.a?`<span class="tg">${isCX(s)?"Markt":"Aktie"}</span>`:""}${!nm&&V.sub&&cn?`<span class="cn">${esc(cn)}</span>`:""}${NOTE[s]?`<span class="nt">${esc(NOTE[s])}</span>`:""}</span>${C.map(cell).join("")}
       ${canEd?`<span class="ed"><button data-mv="${i}" data-d="-1" title="Nach oben">▲</button><button data-mv="${i}" data-d="1" title="Nach unten">▼</button><button data-rm="${i}" title="Entfernen">✕</button></span>`:""}</div>`;
     if(pop===s)h+=`<div class="wlPop">${FL.map((x,k)=>k&&!x?"":`<button data-setf="${k}" data-s="${esc(s)}" class="dot" style="--c:${x?x[0]:"transparent"}" title="${x?x[1]:"Kein Fähnchen"}">${x?"":"✕"}</button>`).join("")}<button class="ntB" data-note="${esc(s)}">✎ Notiz</button>${alts(s).map(y=>`<button class="ntB" data-alt="${esc(y)}" data-s="${esc(s)}" title="${sfxOf(y)?"Als Aktie an der Börse "+SFX[sfxOf(y)][1]+" führen":"Als Perp bzw. US-Aktie führen"}">⇄ ${esc(y)}${sfxOf(y)?"":" (Perp/US)"}</button>`).join("")}</div>`});
   h+=`</div></div></div>`;if(!n)h+=`<p class="wlE">${FF.length?"Keine Symbole mit diesen Fähnchen.":"Noch leer – oben mit ＋ das aktuelle Symbol hinzufügen oder unter ⋯ importieren."}</p>`;
@@ -140,9 +140,10 @@ function parse(t){const out=[];for(let x of String(t).split(/[,\n\r;]+/)){x=x.tr
     const m=/^([A-Z0-9_]+):(.+)$/i.exec(x),sf=m&&TVX[m[1].toUpperCase()],dy=x.toUpperCase();
     if(m&&/^CRYPTOCAP$/i.test(m[1])&&isCX(m[2].toUpperCase())){const y=m[2].toUpperCase();if(!out.includes(y))out.push(y);continue}
     if(sf||(!m&&/^[A-Z0-9]{1,12}\.[A-Z]{1,2}$/.test(dy)&&sfxOf(dy))){let y=dy;if(sf){const b=m[2].toUpperCase().replace(/[^A-Z0-9]/g,"");y=b?(sf===".HK"?b.padStart(4,"0"):b)+sf:""}if(y&&!out.includes(y))out.push(y);continue}
+    {const pm=/^(?:[A-Z0-9_]+:)?([A-Z0-9]{2,12})(BTC|ETH|BNB|PAXG)$/i.exec(x);if(pm&&!/^(W?BTC|W?ETH)$/i.test(pm[1])){const y=(pm[1]+"/"+pm[2]).toUpperCase();if(!out.includes(y))out.push(y);continue}}
     x=x.replace(/^[A-Z0-9_]+:/i,"").replace(/\.P$/i,"").toUpperCase().replace(/(USDT|USDC|USD|PERP)$/,"").replace(/[^A-Z0-9]/g,"");if(x&&!out.includes(x))out.push(x)}return out}
 function act(a){const l=L();
-  if(a==="add"){const y0=S.sym.toUpperCase(),ns=S.mkt==="a"&&(isCX(y0)||/^[A-Z0-9]{1,12}\.[A-Z]{1,2}$/.test(y0)&&sfxOf(y0))?y0:S.sym.replace(/\..*$/,"").replace(/[^A-Za-z0-9]/g,"").toUpperCase();if(ns&&!l.items.includes(ns)){l.items.push(ns);saveW();quotes()}else toast(S.sym+" ist schon in der Liste")}
+  if(a==="add"){const y0=S.sym.toUpperCase(),ns=/^[A-Z0-9]+\/[A-Z0-9]+$/.test(y0)?y0:S.mkt==="a"&&(isCX(y0)||/^[A-Z0-9]{1,12}\.[A-Z]{1,2}$/.test(y0)&&sfxOf(y0))?y0:S.sym.replace(/\..*$/,"").replace(/[^A-Za-z0-9]/g,"").toUpperCase();if(ns&&!l.items.includes(ns)){l.items.push(ns);saveW();quotes()}else toast(S.sym+" ist schon in der Liste")}
   // Ganze Liste auf die Aktien einer Börse umstellen (z. B. eine DAX-Liste, die ohne Börse importiert wurde)
   if(a==="stock"){menu=null;const cnt={};for(const s of l.items){if(s.startsWith("###")||s.includes("."))continue;for(const y of alts(s)){const x=sfxOf(y);(cnt[x]=cnt[x]||[]).push([s,y])}}
     const ks=Object.keys(cnt).sort((a,b)=>cnt[b].length-cnt[a].length);if(!ks.length){toast("Für diese Liste wurden keine passenden Aktien an anderen Börsen gefunden");draw();return}

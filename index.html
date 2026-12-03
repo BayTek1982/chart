@@ -424,7 +424,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=2"></script>
-<script src="chart-core.js?v=47"></script>
+<script src="chart-core.js?v=48"></script>
 <script src="tools2.js?v=1"></script>
 <script>
 "use strict";
@@ -924,7 +924,7 @@ cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptrs.set
   if(e.pointerType==="mouse"&&(e.ctrlKey||e.metaKey)&&!S.tool&&!S.pend&&!PLC){MS={x0:e.offsetX,y0:e.offsetY,x1:e.offsetX,y1:e.offsetY,base:S.msel.slice(),moved:false};S.sel=null;drag=null;return}
   if(S.msel.length){S.msel=[];msBar()}
   // Setz-Modus (Handy): ein Finger bewegt die Markierung, zwei Finger zoomen wie gewohnt
-  if(PLC&&e.pointerType==="touch"){if(ptrs.size===1){PLC.g={x:e.offsetX,y:e.offsetY,px:PLC.x,py:PLC.y,moved:false};drag=null;return}PLC.g=null}
+  if(PLC&&e.pointerType==="touch"&&!onAxis(e.offsetX,e.offsetY)){if(ptrs.size===1){PLC.g={x:e.offsetX,y:e.offsetY,px:PLC.x,py:PLC.y,moved:false};drag=null;return}PLC.g=null}
   if(ptrs.size===1&&!S.tool&&!S.pend&&paneDown(e.offsetX,e.offsetY)){drag=null;return}
   if(ptrs.size===1&&dwDown(e.offsetX,e.offsetY,e.pointerType)){drag=null;return}
   if(ptrs.size===1&&S.xLock&&e.pointerType==="touch"&&S.cross&&!onAxis(e.offsetX,e.offsetY)){drag={xl:true,x:e.offsetX,y:e.offsetY,cx:S.cross.x,cy:S.cross.y,moved:false,touch:true};return}

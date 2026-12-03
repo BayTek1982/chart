@@ -410,7 +410,7 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
     // ▲▼ zum Verschieben (nur wenn es mehr als ein unteres Fenster gibt)
     if(subs.length>1){const bx=pw+14;(S._pBtn=S._pBtn||[]).push({s,d:-1,x:bx-10,y:top+1,w:20,h:20},{s,d:1,x:bx+12,y:top+1,w:20,h:20})}
     if(MIN[s]){font(10,1);ctx.textAlign="left";ctx.fillStyle=th.txt;ctx.fillText(`▸ ${PNAME[s]}  (zugeklappt – Doppeltipp öffnet)`,52,top+subH/2);ctx.restore();top+=subH;return}
-    if(s==="rsi"){const Yr=v=>pT+(100-v)/100*(pB-pT);const hiL=+cfg.rsi.hi||70,loL=+cfg.rsi.lo||30;
+    if(s==="rsi"){const Yr=v=>pT+(100-v)/100*(pB-pT);panes[panes.length-1].V=[pT,pB,100,0,v=>nf(v,1)];const hiL=+cfg.rsi.hi||70,loL=+cfg.rsi.lo||30;
       ctx.fillStyle="rgba(179,136,255,.06)";ctx.fillRect(0,Yr(hiL),pw,Yr(loL)-Yr(hiL));
       line(0,Yr(hiL),pw,Yr(hiL),th.grey,1,[4,3]);line(0,Yr(loL),pw,Yr(loL),th.grey,1,[4,3]);line(0,Yr(50),pw,Yr(50),th.grid,1,[2,3]);
       const rcl=C(cfg.rsi.col);series(I.rsi,rcl,1.4,null,Yr);
@@ -418,12 +418,12 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
       const rv=I.rsi[last];font(10,1);ctx.textAlign="left";ctx.fillStyle=rcl;ctx.fillText(`RSI ${cfg.rsi.len}  ${rv!=null?nf(rv,1):"–"}`,6,top+12);
       axP({y:Yr(hiL),t:String(hiL)},{y:Yr(50),t:"50"},{y:Yr(loL),t:String(loL)});if(rv!=null)tgP({y:Yr(rv),col:rcl,t:nf(rv,1)})}
     else if(s==="macd"){const m=I.macd;let mx=0;for(let i=i0;i<=i1;i++)[m.m[i],m.sig[i],m.h[i]].forEach(v=>{if(v!=null)mx=Math.max(mx,Math.abs(v))});mx=mx||1;
-      const Ym=v=>pT+(mx-v)/(2*mx)*(pB-pT);line(0,Ym(0),pw,Ym(0),th.grid,1);
+      const Ym=v=>pT+(mx-v)/(2*mx)*(pB-pT);panes[panes.length-1].V=[pT,pB,mx,-mx,fmt];line(0,Ym(0),pw,Ym(0),th.grid,1);
       for(let i=i0;i<=i1;i++){const v=m.h[i];if(v==null)continue;ctx.fillStyle=v>=0?"rgba(60,207,138,.5)":"rgba(255,107,94,.5)";const y=Ym(v),y0=Ym(0);ctx.fillRect(X(i)-cw*0.35,Math.min(y,y0),Math.max(1,cw*0.7),Math.abs(y-y0))}
       const mc=C(cfg.macd.cM),sc=C(cfg.macd.cS);series(m.m,mc,1.3,null,Ym);series(m.sig,sc,1.3,null,Ym);
       font(10,1);ctx.textAlign="left";ctx.fillStyle=th.txt;ctx.fillText(`MACD ${cfg.macd.f}/${cfg.macd.s}/${cfg.macd.sig}`,6,top+12);
       axP({y:Ym(0),t:"0"});const mv=m.m[last],sv=m.sig[last];if(mv!=null)tgP({y:Ym(mv),col:mc,t:fmt(mv)});if(sv!=null)tgP({y:Ym(sv),col:sc,t:fmt(sv)})}
-    else if(s==="risk"){const Yk=v=>pT+(1-v)*(pB-pT),r=I.risk;
+    else if(s==="risk"){const Yk=v=>pT+(1-v)*(pB-pT),r=I.risk;panes[panes.length-1].V=[pT,pB,1,0,v=>nf(v,3)];
       [[1,th.red,[4,3]],[0.8,"rgba(255,107,94,.45)",[2,3]],[0.5,th.grey,[4,3]],[0.2,"rgba(60,207,138,.45)",[2,3]],[0,th.green,[4,3]]].forEach(([v,c,d])=>line(0,Yk(v),pw,Yk(v),c,1,d));
       ctx.lineWidth=1.8;ctx.setLineDash([]);let pv=null;
       for(let i=i0;i<=i1;i++){const v=r[i];if(v==null){pv=null;continue}if(pv!=null){ctx.beginPath();ctx.strokeStyle=rkCol(v);ctx.moveTo(X(i-1),Yk(pv));ctx.lineTo(X(i),Yk(v));ctx.stroke()}pv=v}
@@ -436,7 +436,7 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
       font(10,1);ctx.textAlign="left";ctx.fillStyle=th.fg;ctx.fillText(`Risiko ${rn!=null?nf(rn,3):"–"}`,tx,top+12);
       axP({y:Yk(1),t:"1,0"},{y:Yk(0.5),t:"0,5"},{y:Yk(0),t:"0,0"});if(rn!=null)tgP({y:Yk(rn),col:rkCol(rn),t:nf(rn,3)})}
     else if(s==="heat"){const h=I.heat;let lo2=0.8,hi2=1.25;for(let i=i0;i<=i1;i++){const v=h[i];if(v!=null){if(v<lo2)lo2=v;if(v>hi2)hi2=v}}lo2=Math.min(lo2,0.95);const sp=hi2-lo2;lo2-=sp*0.04;hi2+=sp*0.06;
-      const Yh=v=>pT+(hi2-v)/(hi2-lo2)*(pB-pT),y1=Yh(1);
+      const Yh=v=>pT+(hi2-v)/(hi2-lo2)*(pB-pT),y1=Yh(1);panes[panes.length-1].V=[pT,pB,hi2,lo2,v=>nf(v,2)];
       const lv=I.heatTh?[I.heatTh[4],I.heatTh[6]]:[1.5,2];lv.forEach(v=>{if(v<hi2)line(0,Yh(v),pw,Yh(v),"rgba(255,107,94,.5)",1,[4,3])});if(!I.heatTh&&lo2<0.75)line(0,Yh(0.75),pw,Yh(0.75),"rgba(0,188,212,.5)",1,[2,3]);
       for(let i=i0;i<=i1;i++){const v=h[i];if(v==null)continue;const y=Yh(v);ctx.fillStyle=heatCol(v,I.heatTh);ctx.fillRect(X(i)-cw*0.38,Math.min(y,y1),Math.max(1,cw*0.76),Math.max(1,Math.abs(y-y1)))}
       line(0,y1,pw,y1,th.fg,1);const hn=I.heatNow!=null?I.heatNow:h[last];
@@ -468,6 +468,8 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
   // Fadenkreuz auch rechts von der letzten Kerze (Zukunft) und links davon, wie in TradingView
   if(S.cross){const {x,y}=S.cross;const i=Math.round(from+x/cw-0.5);if(i>=0&&x<pw&&x>=0){const cx=X(i);line(cx,0,cx,H-TA,th.cross,1,[3,3]);
       if(y<mainH){line(0,y,pw,y,th.cross,1,[3,3]);tagDraw(ctx,pw,y,th.grey,AXF(P(y)),AX,th,true)}
+      // waagerechte Linie auch in den unteren Fenstern (RSI, MACD, Risiko, Hitze) mit dem Wert an der Skala
+      else{const pn=panes.find(q=>!q.mini&&y>q.top&&y<q.top+q.h);if(pn){line(0,y,pw,y,th.cross,1,[3,3]);if(pn.V){const [a,b,va,vb,f]=pn.V;tagDraw(ctx,pw,y,th.grey,f(va+(y-a)/((b-a)||1)*(vb-va)),AX,th,true)}}}
       const st=last>0?k[last].t-k[last-1].t:0,tt=i<=last?k[i].t:k[last].t+(i-last)*st;
       font(10,1);const tl=tlab(tt,tf,true),tw=ctx.measureText(tl).width+12;ctx.fillStyle=th.grey;ctx.fillRect(cx-tw/2,H-TA+2,tw,TA-4);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(tl,cx,H-TA/2);if(i<=last)L.ci=i}}
   return L}

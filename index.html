@@ -612,10 +612,10 @@ const liveEdge=()=>!!L&&L.X(S.k.length-1)<=L.pw+40;
 // ---------- Einzel-Kacheln: Teile von BPS, BSI und BFT einzeln einschalten, ohne den ganzen Indikator ----------
 if(!LS("blcSkOff1")){if(S.cfg.sk)S.cfg.sk.on=false;LS("blcSkOff1",1);save()} // SK-System war ohne Kachel immer an
 const SOLO={pK:{m:"bps",t:"Kerzenmuster",ic:"KM",set:{mK:true}},pC:{m:"bps",t:"Chart-Pattern",ic:"CP",set:{mC:true}},pT:{m:"bps",t:"Trendlinien",ic:"TL",set:{mT:true}},pS:{m:"bps",t:"S/R-Zonen",ic:"S/R",set:{mS:true}},
-  pR:{m:"bps",t:"Seitwärtskasten",ic:"▭↔",set:{mR:true}},pH:{m:"bps",t:"HTF-Level",ic:"HTF",set:{mH:true}},pV:{m:"bps",t:"Volumenprofil-Level",ic:"VPL",set:{mV:true}},pM:{m:"bps",t:"MTF-Trendlinien",ic:"MTF",set:{mM:true}},
+  pR:{m:"bps",t:"Seitwärtskasten",ic:"▭↔",set:{mR:true}},pH:{m:"bps",t:"HTF-Level",ic:"HTF",set:{mH:true}},pV:{m:"bps",t:"Volumenprofil-Level",ic:"VPL",set:{mV:true,vtOn:true}},pM:{m:"bps",t:"MTF-Trendlinien",ic:"MTF",set:{mM:true,tbOn:true}},
   sB:{m:"bsi",t:"Bias-Tabelle",ic:"BIAS",set:{mBias:true}},sI:{m:"bsi",t:"Intermarket",ic:"IM",set:{imOn:true}},
   fT:{m:"bft",t:"Haupt-Trendlinien",ic:"HTL",set:{qTL:true}},fC:{m:"bft",t:"Kerzen nach Trend färben",ic:"▮T",set:{qCandle:true}},fR:{m:"bft",t:"Kerzen nach RSI färben",ic:"▮RSI",set:{rsiCol:true}},fS:{m:"bft",t:"Liquidity Sweep",ic:"LIQ",set:{qSweep:true}}};
-const SOLOOFF={bps:{mK:false,mC:false,mT:false,mS:false,mR:false,mH:false,mV:false,mM:false},
+const SOLOOFF={bps:{mK:false,mC:false,mT:false,mS:false,mR:false,mH:false,mV:false,mM:false,tbOn:false,vtOn:false},
   bsi:{view:"eigen",mRetr:false,mExt:false,mZone:false,mLbl:false,mBias:false,mFvg:false,mLs:false,mLsTbl:false,mLsSig:false,mVp:false,mMs:false,mMa:false,imOn:false},
   bft:{qFib:false,qCnt:false,qGZ:false,qSwing:false,qBos:false,qCandle:false,qVP:false,qTL:false,qMA:false,qGC:false,qVW:false,qSR:false,qFVG:false,qOB:false,qRisk:false,qDiv:false,qSweep:false,rsiCol:false}};
 // Einstellungen eines großen Indikators, wie sie gerade gelten: ist er selbst aus, aber eine seiner Einzel-Kacheln an, läuft er nur mit diesen Teilen

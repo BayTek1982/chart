@@ -424,7 +424,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=2"></script>
-<script src="chart-core.js?v=48"></script>
+<script src="chart-core.js?v=49"></script>
 <script src="tools2.js?v=1"></script>
 <script>
 "use strict";
@@ -1293,7 +1293,7 @@ const SCHEMA=[
  {g:"Meine Systeme",items:[
   {k:"sk",t:"SK-System",d:"Struktur 0-A-B-C, Einstiege E1–E4, SL, Ziel",p:[COL("cLong","Long"),COL("cShort","Short"),COL("cZone","Zone"),COL("cEntry","E1–E4"),COL("cSL","SL / B"),COL("cTarget","Ziel")],
    i:"Deine SK-Regeln (Stefan Kassing): 0 = höheres Hoch bzw. tieferes Tief, A = Korrektur, B = gescheiterter Versuch (mind. 50 % von 0→A). Phase 1: warten, bis A gebrochen wird. Danach Fibonacci B→C mit Einstiegen E1–E4 (50/55,9/61,8/66,7 %) und SL bei 78,6 %. Ziel 161,8–200 % von 0→A; danach gilt die Gesamtkorrektur 0→C."},
-  {k:"gz",t:"Golden Zone",d:"0,5 · 0,618–0,786 · TP1/TP2 in Trendrichtung",p:[COL("cZone","Zone"),COL("cTP","TP1/TP2"),COL("cLine","0 / 0,5")],
+  {k:"gz",t:"Golden Zone",d:"0,5 · 0,618–0,786 · TP1/TP2 in Trendrichtung",p:[{k:"ab",t:"Linien beginnen",type:"sel",o:[["0","am 0-Punkt (wie Fibonacci Trend)"],["1","am Anfang der Bewegung (1-Punkt)"]]},COL("cZone","Zone"),COL("cTP","TP1/TP2"),COL("cLine","0 / 0,5")],
    i:"Fibonacci über die letzte Bewegung in Trendrichtung (Marktstruktur). Die Golden Zone 0,618–0,786 ist der typische Bereich für Rücksetzer-Einstiege. TP1 = 1,272, TP2 = 1,618. Fällt der Kurs hinter 1,0, ist die Bewegung kaputt. Eine Berührung allein ist kein Signal."},
   {k:"fib",t:"Fibonacci (Trend)",d:"wie dein BFT: Level frei wählbar",p:[{k:"levels",t:"Level",type:"text",wide:1},{k:"zone",t:"Zone 61,8–66,7",type:"chk"},COL("cLevel","Level"),COL("cGold","61,8/66,7"),COL("cZone","Zone"),COL("cExt1","127,2"),COL("cExt2","161,8")],
    i:"Fibonacci vom letzten Tief zum Hoch (bzw. umgekehrt). Der Endpunkt wandert automatisch mit, wenn ein neues Hoch/Tief entsteht – wie in deinem BFT. Level als Komma-Liste eintragbar, z. B. 0.5, 0.618, 0.786, 1.272."},

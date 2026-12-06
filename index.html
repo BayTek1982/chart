@@ -495,16 +495,17 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // OKX liefert max. 300 Kerzen (aktuell) bzw. 100 (Historie) je Abruf → mehrere Abrufe parallel, versetzt gestartet
 // Alle OKX-Kerzenabrufe laufen über einen gemeinsamen Takt (auch über alle Fenster der geteilten Ansicht), damit die OKX-Grenze (20 Abrufe je 2 s) eingehalten wird
 const OKXQ=(()=>{try{return window.top.__okxQ||(window.top.__okxQ={n:0})}catch(e){return{n:0}}})();
-const okxSlot=()=>{const now=Date.now();OKXQ.n=Math.max(now,OKXQ.n+125);return wait(OKXQ.n-now)};
+// Vorrang für die Kerzen des gerade geöffneten Charts: sie warten nicht hinter den Hintergrund-Abrufen der Indikatoren (höhere Zeitrahmen usw.)
+const okxSlot=prio=>{const now=Date.now();if(prio){OKXQ.p=Math.max(now,(OKXQ.p||0)+110);OKXQ.n=Math.max(OKXQ.n,OKXQ.p);return wait(OKXQ.p-now)}OKXQ.n=Math.max(now,OKXQ.n+125,(OKXQ.p||0)+125);return wait(OKXQ.n-now)};
 // Abruf mit bis zu 2 Wiederholungen bei „zu viele Abrufe“ (429 / 50011), Serverfehler oder Netzfehler
-async function okxGet(u,ms){for(let a=0;;a++){await okxSlot();try{const j=await getJSON(u,ms);if(!(j&&j.code==="50011"))return j}catch(e){if(a>=2||(e.status&&e.status!==429&&e.status<500))throw e}
+async function okxGet(u,ms,prio){for(let a=0;;a++){await okxSlot(prio);try{const j=await getJSON(u,ms);if(!(j&&j.code==="50011"))return j}catch(e){if(a>=2||(e.status&&e.status!==429&&e.status<500))throw e}
     if(a>=2)throw new Error("OKX: zu viele Abrufe");await wait(700*(a+1))}}
-async function okxK(sym,tf,limit,endTime){if(CTF[tf]){const c=CTF[tf],r=await okxK(sym,c.base,Math.min(limit*c.n,3000),endTime),o=ctfAgg(r,tf).slice(-limit);if(r.part)o.part=true;return o}
+async function okxK(sym,tf,limit,endTime,prio){if(CTF[tf]){const c=CTF[tf],r=await okxK(sym,c.base,Math.min(limit*c.n,3000),endTime,prio),o=ctfAgg(r,tf).slice(-limit);if(r.part)o.part=true;return o}
   const id=sym+"-USDT-SWAP",bar=OKXB[tf],st=KSTEP[tf],U="https://www.okx.com/api/v5/market/";let out=[],t0,part=false;
-  if(!endTime){const j=await okxGet(`${U}candles?instId=${id}&bar=${bar}&limit=300`);if(j.code!=="0"||!j.data||!j.data.length)return[];out=j.data.map(okxRow);t0=Math.min(...out.map(x=>x.t))}
+  if(!endTime){const j=await okxGet(`${U}candles?instId=${id}&bar=${bar}&limit=300`,undefined,prio);if(j.code!=="0"||!j.data||!j.data.length)return[];out=j.data.map(okxRow);t0=Math.min(...out.map(x=>x.t))}
   else t0=endTime+1;
   const need=Math.max(0,Math.ceil((limit-out.length)/100)),reqs=[];
-  for(let q=0;q<need;q++)reqs.push(okxGet(`${U}history-candles?instId=${id}&bar=${bar}&limit=100&after=${t0-q*100*st}`,15000).then(j=>j&&j.code==="0"?(j.data||[]).map(okxRow):[]).catch(()=>{part=true;return[]}));
+  for(let q=0;q<need;q++)reqs.push(okxGet(`${U}history-candles?instId=${id}&bar=${bar}&limit=100&after=${t0-q*100*st}`,15000,prio).then(j=>j&&j.code==="0"?(j.data||[]).map(okxRow):[]).catch(()=>{part=true;return[]}));
   for(const a of await Promise.all(reqs))out=out.concat(a);
   const m=new Map();out.forEach(x=>m.set(x.t,x));let res=[...m.values()].sort((a,b)=>a.t-b.t);
   // Ist ein Teilabruf endgültig gescheitert: nur den lückenlosen neuesten Teil behalten (kein Loch mitten in den Kerzen); .part = unvollständig
@@ -549,7 +550,7 @@ async function klines(s=S.sym,tf=S.tf,mkt=S.mkt,quiet){
     // gewählte Börse zuerst; liefert sie nichts, auf OKX bzw. Binance ausweichen (mit Hinweis)
     if(A){try{const k=await exK(A,s,tf,1000);if(k.length)return{src:A.name,k}}catch(e){}if(!quiet)toast(`${A.short}: ${s} nicht gefunden oder nicht erreichbar – zeige eine andere Börse`)}
     const order=S.ex==="binance"?["bin","okx"]:["okx","bin"];
-    for(const x of order){try{const k=x==="okx"?await okxK(s,tf,1000):await binK(s,tf,1000);if(k.length)return{src:x==="okx"?"OKX Perp":"Binance",k}}catch(e){}}
+    for(const x of order){try{const k=x==="okx"?await okxK(s,tf,1000,undefined,s===S.sym&&tf===S.tf):await binK(s,tf,1000);if(k.length)return{src:x==="okx"?"OKX Perp":"Binance",k}}catch(e){}}
     throw new Error(`${s}/USDT wurde bei OKX (Perpetual) und Binance nicht gefunden.`)}
   const j=await getJSON(RAW+"c/"+s.replace(/[^A-Za-z0-9.\-]/g,"_")+".json?t="+Math.floor(Date.now()/3e5));
   const rows=j[tf]||[];if(!rows.length)throw new Error(j["1d"]?`${s}: nur Tages- und Wochenkerzen (1D, 1W) – bitte 1D wählen.`:`Keine ${TFLAB[tf]}-Daten für ${s}.`);
@@ -621,7 +622,7 @@ async function load(keepView){if(RP&&RP.full){if(keepView)return;rpEnd(true)}con
     const kKey=r.src+"|"+S.mkt+"|"+S.sym+"|"+S.tf;
     // Auffrischen: bereits nachgeladene ältere Kerzen behalten
     if(keepView&&S.kKey===kKey&&S.kO.length&&r.k.length&&S.kO[0].t<r.k[0].t&&S.kO[S.kO.length-1].t>=r.k[0].t)r.k=S.kO.filter(x=>x.t<r.k[0].t).concat(r.k);
-    const grow=r.k.length-S.kO.length;S.kO=r.k;S.src=r.src;S.kKey=kKey;S.kSym=S.sym;await applyCur();if(id!==loadId)return;loadDw();
+    const grow=r.k.length-S.kO.length;S.kO=r.k;S.src=r.src;S.kKey=kKey;S.kSym=S.sym;await applyCur();if(id!==loadId)return;loadDw();try{wsStart()}catch(e){}
     if(!keepView||!S.view)resetView();else if(atEnd){S.view.from+=grow;S.view.to+=grow}
     await refreshExt();if(id!==loadId)return;recompute();cmpLoad()}
   // Auffrischen gescheitert (z. B. kurz offline): alten Chart stehen lassen statt leeren

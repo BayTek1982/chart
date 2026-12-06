@@ -56,15 +56,16 @@ function resets(mode){const k=S.k,n=k.length,r=new Array(n).fill(false),day=(KST
 function arr(){const c=S.cfg.mcvd,k=S.k;if(!k.length)return null;const kk=S.sym+"|"+S.tf+"|"+want(c).map(s=>s.id).join(",");if(kk!==key){key=kk;sync(c)}
   const lt=k[k.length-1].t,ck=ver+"|"+k.length+"|"+lt+"|"+c.reset+"|"+(c.sig?1:0)+"|"+COLK.bin+c.cBin+c.cByb+c.cOkx+c.cCb+"|"+Math.floor(S.view?S.view.from:0);
   if(cache&&cache.ck===ck)return cache.v;
-  const rs=resets(c.reset),src=[];let note="";
+  // ab 1D gibt es kein sinnvolles Zurücksetzen: dann immer ab der ersten sichtbaren Kerze (sonst summiert es über Jahre)
+  const day=(KSTEP[S.tf]||0)>=864e5,md=day?"sicht":c.reset,rs=resets(md),src=[];let note=day&&c.reset!=="sicht"?"bei 1D und höher immer so":"";
   for(const d of want(c)){const s=st[d.id];if(!s||!s.b.size)continue;const v=k.map(x=>s.b.has(x.t)?s.b.get(x.t):null);src.push({n:d.n,col:c[COLK[d.ex]],perp:d.perp,d:v})}
   const ld=Object.values(st).filter(s=>!s.ok&&!s.err).length,bad=Object.values(st).filter(s=>s.err&&!s.b.size).map(s=>s.n);
-  if(ld)note="lädt …";else if(!src.length)note="noch keine Trades – Daten kommen live ab jetzt";if(bad.length&&!ld)note+=(note?" · ":"")+"nicht erreichbar: "+bad.join(", ");
+  if(ld)note=(note?note+" · ":"")+"lädt …";else if(!src.length)note=(note?note+" · ":"")+"noch keine Trades – Daten kommen live ab jetzt";if(bad.length&&!ld)note+=(note?" · ":"")+"nicht erreichbar: "+bad.join(", ");
   // Ampel über den aktuellen Abschnitt (ab dem letzten Zurücksetzen bzw. ab der ersten sichtbaren Kerze)
-  let sig=null;if(c.sig&&c.spot&&c.perp){let a=c.reset==="sicht"?Math.max(0,Math.floor(S.view?S.view.from:0)):0;if(c.reset!=="sicht")for(let i=k.length-1;i>0;i--)if(rs[i]){a=i;break}
+  let sig=null;if(c.sig&&c.spot&&c.perp){let a=md==="sicht"?Math.max(0,Math.floor(S.view?S.view.from:0)):0;if(md!=="sicht")for(let i=k.length-1;i>0;i--)if(rs[i]){a=i;break}
     let sp=0,pe=0,hs=false,hp=false;for(const q of src)for(let i=a;i<k.length;i++){const x=q.d[i];if(x==null)continue;if(q.perp){pe+=x;hp=true}else{sp+=x;hs=true}}
     if(hs&&hp){const tot=Math.abs(sp)+Math.abs(pe)||1;if(sp>0&&pe<0)sig={t:"Spot kauft · Perps verkaufen",col:"#1f9d6b"};else if(sp<0&&pe>0)sig={t:"Spot verkauft · Perps kaufen",col:"#d8433a"};
       else sig={t:sp+pe>=0?"Gleichlauf: alle kaufen":"Gleichlauf: alle verkaufen",col:"#5d6878"}}}
-  const v={src,rs,mode:c.reset,note,sig};cache={ck,v};return v}
+  const v={src,rs,mode:md,note,sig};cache={ck,v};return v}
 return{arr,stop:()=>{if(key){key="";stopAll();cache=null}},_st:()=>st};
 })();

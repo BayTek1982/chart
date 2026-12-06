@@ -36,6 +36,8 @@ solo:{pK:false,pC:false,pT:true,pS:false,pR:true,pH:false,pV:true,pM:false,sB:fa
 jra:{on:false,dday:true,clx:true,w52:true,e10:true,e21:true,s30:true,s40:true,s50:true,s150:true,s200:true,lbl:true,e10A:"EMA",e10L:10,e10C:"#000000",e21A:"EMA",e21L:21,e21C:"#4caf50",s30A:"SMA",s30L:30,s30C:"#2962ff",s40A:"SMA",s40L:40,s40C:"#ffeb3b",s50A:"SMA",s50L:50,s50C:"#ff9800",s150A:"SMA",s150L:150,s150C:"#9c27b0",s200A:"SMA",s200L:200,s200C:"#f23645"},
   rsi:{on:false,len:14,hi:80,lo:20,div:true,col:"#b388ff",cDivUp:"#00e5ff",cDivDn:"#ff4081"},
   macd:{on:false,f:12,s:26,sig:9,cM:"#5b9bff",cS:"#ff9800"},
+  // Kaufdruck je Börse (Multi-Exchange-CVD): Market-Käufe minus Market-Verkäufe in USD, aufaddiert ab dem letzten Zurücksetzen
+  mcvd:{on:false,reset:"tag",spot:true,perp:true,bin:true,byb:true,okx:true,cb:true,sig:true,cBin:"#f0b90b",cByb:"#c08a4b",cOkx:"#b0b8c4",cCb:"#2f7bff"},
   risk:{on:false,table:true,step:0.1,price:true,share:true,pos:"or",gr:"klein",warm:365},
   heat:{on:true,len:20,table:true,tabOrt:"or",tabGr:"klein",cBg:"#000000",cTxt:"#ffffff",kerzen:false},
   bwi:{on:false,pivLen:10,zz:true,autoPv:true,skOn:true,bMin:0.5,bTrack:true,structSel:"gross",showKorr:true,korrStr:"0.5; 0.559; 0.618; 0.667; 0.786; 0.882",korrBars:5,ext1:1.618,ext2:2,showA:true,showInv:false,strict200:false,provOn:true,provR:2,show100:true,tolPct:2,
@@ -261,13 +263,13 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
   const AX=74,TA=22,pw=W-AX;
   ctx.fillStyle=th.bg;ctx.fillRect(0,0,W,H);ctx.textBaseline="middle";
   if(!k||!k.length){ctx.fillStyle=th.txt;ctx.font="14px sans-serif";ctx.textAlign="center";ctx.fillText("Keine Daten",W/2,H/2);return null}
-  const subs=[];if(cfg.rsi.on&&I.rsi)subs.push("rsi");if(cfg.macd.on&&I.macd)subs.push("macd");if(cfg.risk.on&&I.risk)subs.push("risk");if(cfg.heat.on&&I.heat)subs.push("heat");
+  const subs=[];if(cfg.rsi.on&&I.rsi)subs.push("rsi");if(cfg.macd.on&&I.macd)subs.push("macd");if(cfg.risk.on&&I.risk)subs.push("risk");if(cfg.heat.on&&I.heat)subs.push("heat");if(cfg.mcvd&&cfg.mcvd.on&&I.mcvd)subs.push("mcvd");
   // Reihenfolge und Höhe der unteren Fenster (vom Nutzer verschoben / gezogen)
   const ORD=S.paneOrd||[];subs.sort((a,b)=>{const ia=ORD.indexOf(a),ib=ORD.indexOf(b);return(ia<0?99:ia)-(ib<0?99:ib)});
   const MIN=S.minP||{},PH=S.paneH||{},nFull=subs.filter(s=>!MIN[s]).length,fullH=nFull?Math.round((H-TA)*[0,0.2,0.17,0.15,0.13][nFull]):0,
     hOf0=s=>MIN[s]?18:PH[s]?Math.max(40,Math.round((H-TA)*PH[s])):fullH,sum0=subs.reduce((a,s)=>a+hOf0(s),0),sc=sum0>(H-TA)*.72?(H-TA)*.72/sum0:1,
     hOf=s=>MIN[s]?18:Math.round(hOf0(s)*sc),mainH=H-TA-subs.reduce((a,s)=>a+hOf(s),0);
-  const PNAME={rsi:"RSI",macd:"MACD",risk:"Risiko",heat:"Hitze"};
+  const PNAME={rsi:"RSI",macd:"MACD",risk:"Risiko",heat:"Hitze",mcvd:"Kaufdruck je Börse"};
   const from=S.view.from,to=S.view.to,cw=pw/(to-from),X=i=>(i-from+0.5)*cw;
   const i0=Math.max(0,Math.floor(from)),i1=Math.min(k.length-1,Math.ceil(to));
   let lo=Infinity,hi=-Infinity;for(let i=i0;i<=i1;i++){if(k[i].l<lo)lo=k[i].l;if(k[i].h>hi)hi=k[i].h}
@@ -443,6 +445,20 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
       font(10,1);ctx.textAlign="left";ctx.fillStyle=th.fg;
       ctx.fillText(`Hitze ${hn!=null?nf(hn,2):"–"}${I.heatAvg?` · ${Math.round(+cfg.heat.len||20)}-Wochen-Schnitt ${fmt(I.heatAvg)}`:""}${hn!=null?" · "+heatTxt(hn,I.heatTh):""}`,6,top+12);
       axP({y:y1,t:"1,00"});lv.forEach(v=>{if(v<hi2)axP({y:Yh(v),t:nf(v,2)})});if(hn!=null)tgP({y:Yh(hn),col:heatCol(hn,I.heatTh),t:nf(hn,2)})}
+    else if(s==="mcvd"){const M=I.mcvd,md=M.mode,fu=v=>{const a=Math.abs(v),t=a>=1e9?nf(a/1e9,2)+" Mrd":a>=1e6?nf(a/1e6,2)+" Mio":a>=1e3?nf(a/1e3,1)+" Tsd":nf(a,0);return(v>=0?"+":"−")+t+" $"};
+      // aufaddieren: ab dem letzten Zurücksetzen (Tag/Sitzung) bzw. ab der ersten sichtbaren Kerze
+      const cum=M.src.map(q=>{const v=new Array(k.length).fill(null);let c=0,on=false;const st=md==="sicht"?Math.max(0,i0):0;for(let i=st;i<=i1;i++){if(md!=="sicht"&&M.rs[i])c=0;const x=q.d[i];if(x!=null){c+=x;on=true}v[i]=on?c:null}return v});
+      let lo=0,hi=0;cum.forEach(v=>{for(let i=i0;i<=i1;i++){const x=v[i];if(x!=null){if(x<lo)lo=x;if(x>hi)hi=x}}});const sp=(hi-lo)||1;lo-=sp*.08;hi+=sp*.08;
+      const Yc=v=>pT+(hi-v)/(hi-lo)*(pB-pT);panes[panes.length-1].V=[pT,pB,hi,lo,fu];line(0,Yc(0),pw,Yc(0),th.grey,1,[2,3]);
+      if(md!=="sicht")for(let i=Math.max(1,i0);i<=i1;i++)if(M.rs[i])line(X(i)-cw/2,top+16,X(i)-cw/2,top+subH,th.grid,1,[1,3]);
+      const lab=[];M.src.forEach((q,j)=>{const col=C(q.col);series(cum[j],col,q.perp?1.2:1.6,q.perp?[5,3]:null,Yc);let e=i1;while(e>=i0&&cum[j][e]==null)e--;if(e>=i0)lab.push({y:Yc(cum[j][e]),col,t:q.n+"  "+fu(cum[j][e]),v:cum[j][e]})});
+      // Schilder rechts, ohne Überlappung untereinander
+      font(10,1);lab.sort((a,b)=>a.y-b.y);{const gap=Math.min(15,Math.max(11,(subH-24)/Math.max(1,lab.length))),lo2=top+18+gap/2,hi2=top+subH-gap/2-2;let py=-1e9;lab.forEach(o=>{o.y=Math.max(o.y,py+gap,lo2);py=o.y});const over=lab.length?lab[lab.length-1].y-hi2:0;if(over>0){lab.forEach(o=>o.y-=over);for(let q=lab.length-2;q>=0;q--)lab[q].y=Math.min(lab[q].y,lab[q+1].y-gap)}}lab.forEach(o=>{const y=o.y,tw=ctx.measureText(o.t).width+10;const x=Math.max(4,pw-tw-4);ctx.fillStyle=o.col;ctx.globalAlpha=.9;ctx.fillRect(x,y-7,tw,14);ctx.globalAlpha=1;ctx.fillStyle=isLight(o.col)?"#111":"#fff";ctx.textAlign="left";ctx.fillText(o.t,x+5,y+.5)});
+      ctx.textAlign="left";ctx.fillStyle=th.fg;const rl={tag:"täglich 0 Uhr UTC",sitzung:"je Sitzung",sicht:"ab sichtbarem Bereich"}[md]||"";
+      let head=`Kaufdruck je Börse · ${rl}`;if(M.note)head+=" · "+M.note;ctx.fillText(head,6,top+12);
+      // Ampel: Spot und Perps gegenläufig?
+      if(cfg.mcvd.sig&&M.sig){const tw0=ctx.measureText(head).width,g=M.sig;ctx.font='700 10px "JetBrains Mono",monospace';const tw=ctx.measureText(g.t).width+12;ctx.fillStyle=g.col;ctx.fillRect(tw0+14,top+5,tw,14);ctx.fillStyle="#fff";ctx.fillText(g.t,tw0+20,top+12.5)}
+      axP({y:Yc(0),t:"0"})}
     ctx.restore();top+=subH});
 
   // Achsen

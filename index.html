@@ -424,7 +424,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=2"></script>
-<script src="chart-core.js?v=49"></script>
+<script src="chart-core.js?v=50"></script>
 <script src="tools2.js?v=1"></script>
 <script>
 "use strict";
@@ -886,7 +886,8 @@ function paint(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const 
   const th=curTh();
   // Fehler in einem Teil dürfen nicht den ganzen Chart anhalten: Canvas-Zustand zurücksetzen und weiterzeichnen
   const safe=f=>{try{f()}catch(e){console.error(e);cv.width=cv.width;ctx.setTransform(d,0,0,d,0,0)}};
-  safe(()=>{L=CC.draw(ctx,r.width,r.height,{cd:cdText(),lblN:S.lblN,k:S.k,I:S.indHide?Object.assign({},S.I,{ma:[]}):S.I,cfg:S.indHide?hideCfg():S.cfg,tf:S.tf,view:S.view||{from:0,to:1},cross:S.cross,th,minP:S.minP,paneOrd:S.paneOrd,paneH:S.paneH,paneZ:S.paneZ,paneO:S.paneO,scale:VW.scale,ctype:VW.ctype,cmp:cmpArr()})});
+  safe(()=>{if(window.MC){if(S.cfg.mcvd&&S.cfg.mcvd.on&&S.mkt==="k"&&!isPair(S.sym)&&S.I)S.I.mcvd=MC.arr();else{if(S.I)S.I.mcvd=null;MC.stop()}}
+  L=CC.draw(ctx,r.width,r.height,{cd:cdText(),lblN:S.lblN,k:S.k,I:S.indHide?Object.assign({},S.I,{ma:[]}):S.I,cfg:S.indHide?hideCfg():S.cfg,tf:S.tf,view:S.view||{from:0,to:1},cross:S.cross,th,minP:S.minP,paneOrd:S.paneOrd,paneH:S.paneH,paneZ:S.paneZ,paneO:S.paneO,scale:VW.scale,ctype:VW.ctype,cmp:cmpArr()})});
   if(L&&S.k.length)safe(()=>CC.drawDrawings(ctx,L,S.k,S.tf,dispDw(),S.sel,th));if(L&&S.k.length)safe(()=>dwExtra(th));if(L&&S.k.length)safe(()=>gzDraw(th));gzChip();
   // Setz-Markierung: Ring an der Stelle, an der der nächste Punkt landet (Handy und PC)
   if(L&&S.cross&&S.cross.y<L.mainH&&S.cross.x<=L.pw&&(PLC||S.pend||(S.tool&&plcOk(S.tool))))safe(()=>{ctx.save();ctx.lineWidth=2;ctx.strokeStyle=th.bg;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,7.5,0,7);ctx.stroke();ctx.strokeStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,6,0,7);ctx.stroke();ctx.fillStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,1.8,0,7);ctx.fill();ctx.restore();ptag(S.cross.x,S.cross.y,L.P(S.cross.y),th.gold,S.cross.y>34,th)});if(L&&S.k.length&&!S.indHide){safe(()=>bsiPaint(th));safe(()=>bftPaint(th));safe(()=>bft2Paint(th));safe(()=>bwiPaint(th));if(window.bpsPaint)safe(()=>bpsPaint(th));safe(()=>bodMain(th));safe(()=>bodPaint(th));safe(()=>jraPaint(th))}safe(heatPaint);safe(rkPaint);{let m=LWN;(L&&L.lbR||[]).forEach(r=>{if(r.w>m)m=r.w});const old=S.lblW;S.lblW=m;if(S.keepR&&S._krN>0&&m>old+20&&!S._kr){S._kr=1;requestAnimationFrame(()=>{S._kr=0;paint()})}}if(PLC&&!S.tool&&!S.pend)plcEnd();renderEbar();ohlc();$("autoB").hidden=!(S.view&&S.view.man);
@@ -1346,6 +1347,11 @@ const SCHEMA=[
    i:"Kurs geteilt durch den 20-Wochen-Durchschnitt. 1,0 = genau auf dem Schnitt. Deutlich darüber = überhitzt (Rückschlaggefahr), darunter = kalt. Farben wie im Coin-Scanner."}]}];
 // ---------- Gruppen nach den Namen deiner TradingView-Indikatoren ----------
 {const ALL={};SCHEMA.forEach(g=>g.items.forEach(it=>ALL[it.k]=it));
+ALL.mcvd={k:"mcvd",t:"Kaufdruck je Börse",d:"Market-Käufe minus -Verkäufe in USD je Börse (Binance, Bybit, OKX, Coinbase), Spot und Perps",p:[
+  {k:"reset",t:"Zurücksetzen",type:"sel",o:[["tag","täglich 0 Uhr UTC"],["sitzung","je Sitzung (Asien 0:00, Europa 7:00, USA 13:30 UTC)"],["sicht","ab dem sichtbaren Bereich"]]},
+  {k:"spot",t:"Spot",type:"chk"},{k:"perp",t:"Perps (gestrichelt)",type:"chk"},{k:"bin",t:"Binance",type:"chk"},{k:"byb",t:"Bybit",type:"chk"},{k:"okx",t:"OKX",type:"chk"},{k:"cb",t:"Coinbase (nur Spot)",type:"chk"},
+  {k:"sig",t:"Ampel: Spot gegen Perps",type:"chk"},COL("cBin","Binance"),COL("cByb","Bybit"),COL("cOkx","OKX"),COL("cCb","Coinbase")],
+  i:"Zeigt je Börse, ob dort gerade mit Market-Orders gekauft oder verkauft wird: Market-Käufe zählen plus, Market-Verkäufe minus, umgerechnet in US-Dollar und aufaddiert. Die Linie steigt, wenn die Käufer drängen, und fällt, wenn die Verkäufer drängen. Spannend sind Abweichungen: Kauft zum Beispiel Coinbase (Spot, oft US-Anleger) kräftig, während die Perps bei Bybit verkaufen, treibt meist der Spot-Markt den Preis. Die Ampel oben fasst das zusammen. Zurücksetzen: jeden Tag um 0 Uhr UTC, zu Beginn jeder Handelssitzung oder ab der ersten sichtbaren Kerze (ab 1D wird nicht zurückgesetzt). Historie: Binance Spot und Futures für den ganzen Chart (aus den Kerzen), Bybit, OKX und Coinbase nur die letzten Minuten bis Stunden (Einzel-Trades) – ab dem Öffnen kommt alles live dazu. Nur für Kryptos gegen USDT."};
 ALL.jra={k:"jra",t:"Jens Rabe (JRA 1)",d:"Durchschnitte 10/21/30/40/50/150/200, D-Days, Climax, 52-Wochen-Hoch/Tief",p:[{k:"dday",t:"D-Day-Marker und Schild (über/unter EMA 21)",type:"chk"},{k:"clx",t:"Buying/Selling Climax (B / S)",type:"chk"},{k:"w52",t:"52-Wochen-Hoch/Tief",type:"chk"},
   {k:"lbl",t:"Beschriftung am Linienende (z. B. EMA 21)",type:"chk"},
   ...["e10","e21","s30","s40","s50","s150","s200"].flatMap((k,i)=>[{k,t:`Linie ${i+1}`,type:"chk"},{k:k+"A",t:"Art",type:"sel",o:[["EMA","EMA"],["SMA","SMA"]]},{k:k+"L",t:"Länge",type:"num",min:1,max:500},{k:k+"C",t:"Farbe",type:"col"}])],
@@ -1522,7 +1528,7 @@ ALL.bod={k:"bod",t:"OI & Delta Monitor",d:"Open Interest, Volumen-Delta und CVD 
   ["Hitze (Kurs / 20-Wochen-Schnitt)","Früher „Blasen-Risiko“. Säulen ab 1,0, Farbzonen, Tabelle, Kerzen einfärben. Ohne Alarme.",["heat"],1],
   ["OI & Delta Monitor V1.8","Open Interest, ΔOI, Volumen-Delta, CVD und die Tabelle mit Fazit. Ohne Alarme.",["bod"],1]];
  const neu=G.map(([g,note,ks,pan])=>({g,note,own:1,pan:!!pan,items:ks.map(k=>ALL[k])}));
- neu.push({g:"Standard",items:["vol","rsi","bb","macd","dfib","lsob","vp","ma1","ma2","ma3","vwap","fib","sk","ms","gz","fvg","ob","boxes","jra"].map(k=>ALL[k])});
+ neu.push({g:"Standard",items:["vol","rsi","bb","macd","mcvd","dfib","lsob","vp","ma1","ma2","ma3","vwap","fib","sk","ms","gz","fvg","ob","boxes","jra"].map(k=>ALL[k])});
  SCHEMA.splice(0,SCHEMA.length,...neu)}
 
 function pInput(key,p){const v=S.cfg[key][p.k],id=`${key}.${p.k}`;
@@ -1538,9 +1544,9 @@ function renderDlg(){const c=S.cfg,Q=normQ($("indSrch").value);let h=Q?"":`<div 
   const pivH=`<div class="grp"><div class="label">Pivot-Länge (Hochs/Tiefs)</div><div class="it"><div class="pr"><label><input type="checkbox" data-p="pivot.auto" ${c.pivot.auto?"checked":""}> automatisch je Zeitrahmen (5m 5 · 15m 10 · 30m 5 · 1H 7 · 2H 10 · 4H 14 · 12H 12 · 1D 12 · 1W 15)</label><label>fest <input type="number" data-p="pivot.len" value="${c.pivot.len}" min="2" max="50"></label></div></div></div>`;
   if(Q)h="";
   // Übersicht als Kacheln (wie das Werkzeug-Fenster): Antippen schaltet ein/aus, ⚙ öffnet die Einstellungen dieses Indikators
-  const IC={sk:"SK",bsi:"BSI",bwi:"BWI",bps:"BPS",bft:"BFT",risk:"0–1",heat:"🔥",bod:"OI",vol:"▮▯▮",vp:"▥",ma1:"MA 1",ma2:"MA 2",ma3:"MA 3",boxes:"▭",dfib:"dFib",lsob:"LSOB"};
+  const IC={mcvd:"CVD",sk:"SK",bsi:"BSI",bwi:"BWI",bps:"BPS",bft:"BFT",risk:"0–1",heat:"🔥",bod:"OI",vol:"▮▯▮",vp:"▥",ma1:"MA 1",ma2:"MA 2",ma3:"MA 3",boxes:"▭",dfib:"dFib",lsob:"LSOB"};
   const tile=(gi,it,on,name)=>`<div class="ic${on?" on":""}" ${it?`data-ti="${it.k}"`:`data-tg="${gi}"`} title="${esc(name)} – antippen = ${on?"aus":"ein"}schalten"><b class="dot"></b><button type="button" class="gear" data-tset="${gi}${it?":"+it.k:""}" title="Einstellungen" aria-label="Einstellungen ${esc(name)}">⚙</button><i>${esc(it?(IC[it.k]||it.k.toUpperCase().slice(0,5)):(IC[SCHEMA[gi].items[0].k]||"★"))}</i><span>${esc(name)}</span></div>`;
-  if(!Q&&!IVW){const PANK=["vol","rsi","macd"],sec=(t,x)=>x?`<div class="grp"><div class="label">${t}</div><div class="indT">${x}</div></div>`:"";let hi="",hp="",hs="";
+  if(!Q&&!IVW){const PANK=["vol","rsi","macd","mcvd"],sec=(t,x)=>x?`<div class="grp"><div class="label">${t}</div><div class="indT">${x}</div></div>`:"";let hi="",hp="",hs="";
     SCHEMA.forEach((g,gi)=>{if(!g.items.length)return;if(g.own){const x=tile(gi,null,g.items.some(it=>!it.always&&c[it.k].on),g.g.replace(/ \(.*$/,""));if(g.pan)hp+=x;else hi+=x}
       else g.items.forEach(it=>{const x=tile(gi,it,c[it.k].on,it.ma?`${c[it.k].type} ${c[it.k].len}`:it.t);if(PANK.includes(it.k))hp+=x;else hs+=x})});
     // Einzel-Kacheln: Teile aus BPS, BSI und BFT (⚙ führt zu den Einstellungen des jeweiligen Indikators)
@@ -2703,6 +2709,7 @@ function bsVP(th){const c=xcfg("bsi"),R=BS.R;if(!c.vpOn||!R.M.vp||!L)return;cons
   const rzUp=()=>{if(rz){rz=null;LS("blcBodH",Math.round(box.getBoundingClientRect().height))}};rs.addEventListener("pointerup",rzUp);rs.addEventListener("pointercancel",rzUp)}
 </script>
 <script src="bps.js?v=9"></script>
+<script src="mcvd.js?v=1"></script>
 <script src="dw.js?v=7"></script>
 <script src="wl.js?v=20"></script>
 <script src="al.js?v=5"></script>

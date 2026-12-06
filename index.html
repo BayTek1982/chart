@@ -550,7 +550,7 @@ async function klines(s=S.sym,tf=S.tf,mkt=S.mkt,quiet){
     // gewählte Börse zuerst; liefert sie nichts, auf OKX bzw. Binance ausweichen (mit Hinweis)
     if(A){try{const k=await exK(A,s,tf,1000);if(k.length)return{src:A.name,k}}catch(e){}if(!quiet)toast(`${A.short}: ${s} nicht gefunden oder nicht erreichbar – zeige eine andere Börse`)}
     const order=S.ex==="binance"?["bin","okx"]:["okx","bin"];
-    for(const x of order){try{const k=x==="okx"?await okxK(s,tf,1000,undefined,s===S.sym&&tf===S.tf):await binK(s,tf,1000);if(k.length)return{src:x==="okx"?"OKX Perp":"Binance",k}}catch(e){}}
+    for(const x of order){try{const k=x==="okx"?await okxK(s,tf,s===S.sym&&tf===S.tf?KLIM:1000,undefined,s===S.sym&&tf===S.tf):await binK(s,tf,1000);if(k.length)return{src:x==="okx"?"OKX Perp":"Binance",k}}catch(e){}}
     throw new Error(`${s}/USDT wurde bei OKX (Perpetual) und Binance nicht gefunden.`)}
   const j=await getJSON(RAW+"c/"+s.replace(/[^A-Za-z0-9.\-]/g,"_")+".json?t="+Math.floor(Date.now()/3e5));
   const rows=j[tf]||[];if(!rows.length)throw new Error(j["1d"]?`${s}: nur Tages- und Wochenkerzen (1D, 1W) – bitte 1D wählen.`:`Keine ${TFLAB[tf]}-Daten für ${s}.`);
@@ -616,15 +616,19 @@ async function applyCur(){S.ccy=ccyOf();const code=CCY[S.ccy]||"USD";S.F=1;S.rat
   S.k=S.F===1?S.kO:S.kO.map(x=>({t:x.t,o:x.o*S.F,h:x.h*S.F,l:x.l*S.F,c:x.c*S.F,v:x.v}))}
 const shownCcy=()=>S.F!==1?"€":S.ccy||"$";
 function curText(){if(S.F!==1)return`in € (umgerechnet, 1 € = ${CC.fmt(S.rate)} ${S.ccy})`;return`in ${S.ccy||"$"}${S.cur==="eur"&&S.ccy!=="€"?"":" (Original)"}`}
-let loadId=0;
+let loadId=0,KLIM=1000; // KLIM: beim Wechsel erst 300 Kerzen (ein Abruf) zeigen, dann auf 1000 auffüllen
 async function load(keepView){if(RP&&RP.full){if(keepView)return;rpEnd(true)}const id=++loadId;$("loading").hidden=!!keepView;notice("");
-  try{const r=await klines();if(id!==loadId)return;const atEnd=!S.view||S.view.to>=S.k.length-1;
+  KLIM=keepView?1000:300;
+  try{const r=await klines();KLIM=1000;if(id!==loadId)return;const atEnd=!S.view||S.view.to>=S.k.length-1;
     const kKey=r.src+"|"+S.mkt+"|"+S.sym+"|"+S.tf;
     // Auffrischen: bereits nachgeladene ältere Kerzen behalten
     if(keepView&&S.kKey===kKey&&S.kO.length&&r.k.length&&S.kO[0].t<r.k[0].t&&S.kO[S.kO.length-1].t>=r.k[0].t)r.k=S.kO.filter(x=>x.t<r.k[0].t).concat(r.k);
     const grow=r.k.length-S.kO.length;S.kO=r.k;S.src=r.src;S.kKey=kKey;S.kSym=S.sym;await applyCur();if(id!==loadId)return;loadDw();try{wsStart()}catch(e){}
     if(!keepView||!S.view)resetView();else if(atEnd){S.view.from+=grow;S.view.to+=grow}
-    await refreshExt();if(id!==loadId)return;recompute();cmpLoad()}
+    recompute();cmpLoad();
+    // Hitze und Risiko (Daten vom Coin-Scanner) laden nebenher und zeichnen nach – der Chart wartet nicht darauf
+    refreshExt().then(()=>{if(id===loadId&&(S.cfg.risk.on||S.cfg.heat.on))recompute()});
+    if(!keepView&&r.src==="OKX Perp"&&r.k.length>=280)setTimeout(()=>{if(id===loadId)load(true)},30)}
   // Auffrischen gescheitert (z. B. kurz offline): alten Chart stehen lassen statt leeren
   catch(e){if(id===loadId&&!(keepView&&S.k.length&&S.kSym===S.sym)){notice(e.message);S.k=[];S.I={};S.kSym=null;paint()}}
   finally{if(id===loadId)$("loading").hidden=true}}
@@ -1733,7 +1737,7 @@ function tick(q){if(RP&&RP.full)return;if(CTF[S.tf]&&q.i===CTF[S.tf].base){q=ctf
   liveState(true,CC.fmt(d.c)+" "+shownCcy());setTitle(`${CC.fmt(d.c)} ${S.sym} ${TFLAB[S.tf]}`);
   if(neu){clearTimeout(rcT);rcT=0;recompute();return}
   if(!rcT)rcT=setTimeout(()=>{rcT=0;if(S.pend||S.dwd||drag||pinch)paint();else recompute()},900)}
-{const load0=load;load=async function(keep){wsStop();await load0(keep);wsStart()}}
+{const load0=load;load=async function(keep){if(!keep)wsStop();await load0(keep);wsStart()}}
 // Erster Aufruf von load() lief schon vor diesem Umbau → Live-Verbindung starten, sobald Kerzen da sind
 {const t=setInterval(()=>{if(S.kO.length){clearInterval(t);if(!ws)wsStart()}},300)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(!ws)load(true)}});
@@ -1996,9 +2000,13 @@ const bwStat=r=>!r.ok||r.dir===0?"—":!r.aBrk?"warten (A)":r.inBC?"● im B→C
 
 // Höhere Zeitrahmen (gemeinsam für BWI, BFT, BSI, BPS): beim ersten Mal 1000 Kerzen, danach alle 55 s nur die neuesten 300 (1 Abruf) einmischen;
 // nach einem Fehlversuch 30 s Pause. Rückgabe: true = neue Daten
-async function htfFetch(C,key,sym,tf){const e=C[key],now=Date.now();if(e&&(now-e.t<55000||now-e.f<30000))return false;
-  try{const full=!e||!e.k||!e.k.length;let j=await kFetch(sym,tf,full?1000:300);if(j.part&&full)j=[];
-    if(j.length&&!full){if(e.k[e.k.length-1].t>=j[0].t)j=e.k.filter(x=>x.t<j[0].t).concat(j).slice(-1500);else{j=await kFetch(sym,tf,1000);if(j.part)j=[]}}
+// Läuft für denselben Zeitrahmen schon ein Abruf (anderer Indikator), wird auf ihn gewartet statt doppelt zu laden
+const HTFP={};
+function htfFetch(C,key,sym,tf){if(HTFP[key])return HTFP[key];const p=htfFetch0(C,key,sym,tf);HTFP[key]=p;p.finally(()=>{if(HTFP[key]===p)delete HTFP[key]});return p}
+// höhere Zeitrahmen: 500 Kerzen reichen den Indikatoren (EMA 200, Strukturen, Tabellen) – das sind 3 statt 8 Abrufe je Zeitrahmen
+async function htfFetch0(C,key,sym,tf){const e=C[key],now=Date.now();if(e&&(now-e.t<55000||now-e.f<30000))return false;
+  try{const full=!e||!e.k||!e.k.length;let j=await kFetch(sym,tf,full?500:300);if(j.part&&full)j=[];
+    if(j.length&&!full){if(e.k[e.k.length-1].t>=j[0].t)j=e.k.filter(x=>x.t<j[0].t).concat(j).slice(-1500);else{j=await kFetch(sym,tf,500);if(j.part)j=[]}}
     if(!j.length){C[key]=Object.assign(e||{k:[]},{f:now});return false}
     C[key]={t:now,k:j};return true}
   catch(_){C[key]=Object.assign(e||{k:[]},{f:now});return false}}

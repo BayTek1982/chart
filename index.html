@@ -627,7 +627,7 @@ async function load(keepView){if(RP&&RP.full){if(keepView)return;rpEnd(true)}con
     // sonst zeigt er plötzlich Kerzen aus der Vergangenheit (z. B. nach dem Nachladen auf 1000 Kerzen beim Zeitrahmen-Wechsel)
     const oldN=S.kO.length,f0=oldN?S.kO[0].t:null;let pre=0;if(f0!=null&&r.k.length&&r.k[0].t<f0){let a=0,b=r.k.length-1;while(a<b){const m=(a+b)>>1;if(r.k[m].t<f0)a=m+1;else b=m}pre=r.k[a].t===f0?a:0}
     const grow=r.k.length-oldN-pre;S.kO=r.k;S.src=r.src;S.kKey=kKey;S.kSym=S.sym;await applyCur();if(id!==loadId)return;loadDw();try{wsStart()}catch(e){}
-    if(!keepView||!S.view)resetView();else{const sh=pre+(atEnd?grow:0);S.view.from+=sh;S.view.to+=sh}
+    if(!keepView||!S.view){resetView();reAnchor(0,true)}else{const sh=pre+(atEnd?grow:0);S.view.from+=sh;S.view.to+=sh;reAnchor(sh)}
     recompute();cmpLoad();
     // Hitze und Risiko (Daten vom Coin-Scanner) laden nebenher und zeichnen nach – der Chart wartet nicht darauf
     refreshExt().then(()=>{if(id===loadId&&(S.cfg.risk.on||S.cfg.heat.on))recompute()});
@@ -926,6 +926,10 @@ function analysis(){const rows=S.k.length?CC.summary(S.k,S.I,S.cfg,S.tf):[];
 
 // ---------- Bedienung Chart ----------
 const ptrs=new Map();let drag=null,pinch=null,lastTap=null,tapDbl=0;
+// Wird während des Ziehens/Zoomens neu geladen, merkt sich die Geste noch den alten Ausschnitt – sonst springt der Chart beim nächsten Mausschritt dorthin zurück (z. B. in den Oktober). Darum den Startpunkt der Geste mitverschieben bzw. neu setzen.
+function reAnchor(sh,reset){const P=[...ptrs.values()];
+  if(drag&&drag.from!=null){if(reset){if(P[0]){drag.x=P[0].x;drag.y=P[0].y}drag.from=S.view.from;drag.to=S.view.to}else{drag.from+=sh;drag.to+=sh}}
+  if(pinch){if(reset&&P.length>1){pinch.d=Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y);pinch.cx=(P[0].x+P[1].x)/2;pinch.from=S.view.from;pinch.to=S.view.to}else if(!reset){pinch.from+=sh;pinch.to+=sh}}}
 // Handy: Finger halten → Fadenkreuz bleibt stehen; danach mit dem Finger irgendwo auf dem Chart in alle Richtungen schieben (relativ, Finger verdeckt nichts); einmal kurz tippen = weg
 S.holdMs=(()=>{const v=+LS("blcHold");return v>=300&&v<=5000?v:3000})();S.xLock=false;let holdT=0;
 function xLockOn(x,y){S.xLock=true;S.cross={x,y};try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}toast("Fadenkreuz fest – mit dem Finger schieben, kurz tippen zum Beenden");paint()}

@@ -179,7 +179,7 @@ function vprofile(k,from,to,rows,va){rows=Math.max(5,Math.min(2000,Math.round(+r
     const per=v/(r1-r0+1);for(let r=r0;r<=r1;r++)b[r]+=per}
   let poc=0;b.forEach((v,i)=>{if(v>b[poc])poc=i});const tot=b.reduce((a,c)=>a+c,0);if(!tot)return null;
   let a=poc,z=poc,acc=b[poc];while(acc<tot*va/100&&(a>0||z<rows-1)){const up=z<rows-1?b[z+1]:-1,dn=a>0?b[a-1]:-1;if(up>=dn){z++;acc+=b[z]}else{a--;acc+=b[a]}}
-  return{lo,step,b,poc,max:b[poc],a,z,pocP:lo+(poc+0.5)*step,vah:lo+(z+1)*step,val:lo+a*step}}
+  return{lo,step,b,poc,max:b[poc],a,z,pocP:lo+(poc+0.5)*step,vah:lo+(z+1)*step,val:lo+a*step,from,to}}
 function srzones(k,pv,at){const pts=[...pv.ph.slice(-40),...pv.pl.slice(-40)].sort((a,b)=>a.p-b.p);const tol=at*0.6,z=[];let cur=null;
   pts.forEach(q=>{if(cur&&q.p-cur.hi<=tol){cur.hi=q.p;cur.n++;cur.i=Math.min(cur.i,q.i)}else{if(cur)z.push(cur);cur={lo:q.p,hi:q.p,n:1,i:q.i}}});if(cur)z.push(cur);
   return z.filter(x=>x.n>=2).map(x=>({lo:x.lo-tol*0.25,hi:x.hi+tol*0.25,n:x.n,i:x.i}))}
@@ -318,7 +318,9 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
   let vp=null;if(cfg.vp.on){vp=cfg.vp.range==="vis"?vprofile(k,i0,Math.min(i1,last),+cfg.vp.rows||60,+cfg.vp.va||70):I.vpFix}
   if(vp){if(cfg.vp.hist!==false){const wMax=pw*0.22;vp.b.forEach((v,r)=>{const yA=Y(vp.lo+(r+1)*vp.step),yB=Y(vp.lo+r*vp.step),w=v/vp.max*wMax;
         ctx.fillStyle=r===vp.poc?ra(cfg.vp.cPOC,.55):r>=vp.a&&r<=vp.z?ra(cfg.vp.cVA,.28):"rgba(141,153,171,.16)";ctx.fillRect(pw-w,yA+0.5,w,Math.max(1,yB-yA-1))})}
-    hl(vp.vah,i0,C(cfg.vp.cVA),1,[4,3],"VAH");hl(vp.val,i0,C(cfg.vp.cVA),1,[4,3],"VAL");hl(vp.pocP,i0,C(cfg.vp.cPOC),1.4,null,"POC")}
+    const vf=Math.max(i0,vp.from??i0);hl(vp.vah,vf,C(cfg.vp.cVA),1,[4,3],"VAH");hl(vp.val,vf,C(cfg.vp.cVA),1,[4,3],"VAL");hl(vp.pocP,vf,C(cfg.vp.cPOC),1.4,null,"POC");
+    // Bei "letzte X Kerzen": Beginn des Bereichs mit einer feinen senkrechten Linie markieren, damit man sieht, welche Kerzen zählen
+    if(cfg.vp.range!=="vis"&&vp.from!=null&&vp.from>=i0&&vp.from<=i1){const xs=X(vp.from)-cw/2;line(xs,mT,xs,mB,ra(cfg.vp.cVA,.45),1,[2,4]);font(10);ctx.fillStyle=ra(cfg.vp.cVA,.8);ctx.textAlign="left";ctx.textBaseline="top";ctx.fillText("VP "+(vp.to-vp.from+1)+" Kerzen",xs+4,mT+4)}}
 
   // Volumen
   if(cfg.vol.on){let vm=0;for(let i=i0;i<=i1;i++)vm=Math.max(vm,k[i].v||0);if(vm>0){const vh=mainH*0.16;

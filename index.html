@@ -2350,6 +2350,11 @@ function bfSlot(k,per,rows,va){const P=BFPER[per];if(!P||P[4]<=BWSEC[S.tf])retur
   const n=k.length,want=key(k[n-1].t)-P[3];let a=-1,b=-1;for(let i=n-1;i>=0;i--){const q=key(k[i].t);if(q===want){if(b<0)b=i;a=i}else if(q<want)break}
   if(a<0||(P[3]===1&&a===0))return null;const r=bfVP(k,a,b,rows,va);return r&&{...r,s:a}}
 // ⑬ Haupt-Trendlinie (f_tl): Anker tiefstes Tief / höchstes Hoch der letzten 20 Swings
+// Wie oft hat der Preis eine Trendlinie schon berührt? Kerzen ab dem 1. Ankerpunkt, deren Hoch (Widerstand) bzw. Tief (Unterstützung) – bei „Körper“ der Kerzenkörper –
+// bis auf 15 % der durchschnittlichen Kerzengröße an die Linie herankommt. Mehrere Kerzen direkt hintereinander zählen als EINE Berührung.
+function tlTouches(hk,t1,y1,s,sup,body){if(!hk||!hk.length||!isFinite(s))return 0;let rs=0,rn=0;for(let i=Math.max(0,hk.length-100);i<hk.length;i++){rs+=hk[i].h-hk[i].l;rn++}
+  const tol=rn?rs/rn*0.15:0;let n=0,inT=false;for(const q of hk){if(q.t<t1)continue;const v=y1+s*(q.t-t1),p=sup?(body?Math.min(q.o,q.c):q.l):(body?Math.max(q.o,q.c):q.h);
+    const hit=Math.abs(p-v)<=tol;if(hit&&!inT)n++;inT=hit}return n}
 function bfTL(k,len,body){const n=k.length,H=k.map(q=>body?Math.max(q.o,q.c):q.h),Lw=k.map(q=>body?Math.min(q.o,q.c):q.l),hp=[],lp=[];
   for(let c=len;c<n-len;c++){let ph=true,pl=true;for(let j=c-len;j<=c+len&&(ph||pl);j++){if(j===c)continue;if(j<c?H[j]>H[c]:H[j]>=H[c])ph=false;if(j<c?Lw[j]<Lw[c]:Lw[j]<=Lw[c])pl=false}
     if(ph){hp.push([k[c].t,H[c]]);if(hp.length>20)hp.shift()}if(pl){lp.push([k[c].t,Lw[c]]);if(lp.length>20)lp.shift()}}
@@ -2376,7 +2381,7 @@ function bft2Calc(R){const c=xcfg("bft"),k=S.k,n=k.length,last=n-1,F=v=>CC.fmt(v
       const r=bfTL(hk,len,body),nm=i?bwTF(tf):bwTF(S.tf),w=+c["tl"+i+"W"]||1,d=dash(c["tl"+i+"St"]);
       for(const[L2,sup]of[[r.s,true],[r.r,false]]){if(!L2)continue;const b1=bfIdx(L2.t1),b2=bfIdx(L2.t2);if(b2===b1)continue;const sl=(L2.p2-L2.p1)/(b2-b1),x1=Math.max(0,b1),y1=L2.p1+sl*(x1-b1),ye=L2.p1+sl*(xTL-b1),yN=L2.p1+sl*(last-b1);
         if(!(ye>0&&yN>0&&Math.abs(yN-q.c)/q.c*100<=30))continue;const col=sup?c.tlColS:c.tlColR;Ls.push({x1,y1,x2:xTL,y2:ye,col,w,dash:d});
-        if(c.tlLbl!=="aus"){const t=c.tlLbl==="tf"?nm:short?(sup?"HU ":"HW ")+nm:(sup?"Haupt-Unterstützung ":"Haupt-Widerstand ")+nm;right(xTL,ye,t+(c.tlPrc?" "+F(yN):""),col,c.tlSz,(sup?"Haupt-Unterstützung ":"Haupt-Widerstand ")+nm+"\nAktuell bei "+F(yN),2)}}}}
+        if(c.tlLbl!=="aus"){const tc=tlTouches(hk,L2.t1,L2.p1,(L2.p2-L2.p1)/(L2.t2-L2.t1),sup,body),t=c.tlLbl==="tf"?nm:short?(sup?"HU ":"HW ")+nm:(sup?"Haupt-Unterstützung ":"Haupt-Widerstand ")+nm;right(xTL,ye,t+(c.tlPrc?" "+F(yN):"")+" · "+tc+"×",col,c.tlSz,(sup?"Haupt-Unterstützung ":"Haupt-Widerstand ")+nm+" (Haupt-Trendlinien)\nAktuell bei "+F(yN)+"\n"+tc+"× berührt"+(tc>=3?" – starke Linie":" – noch schwach (ab 3× stark)"),2)}}}}
   // ⑯ Gleitende Durchschnitte / VWAP
   const maOn=c.qMA&&bfOn(c,"ma"),i0=Math.max(0,n-(+c.maBars||1500)),ma=[];
   for(let i=1;i<=3;i++){if(!(c["ma"+i+"On"]))continue;const tf=c["ma"+i+"Tf"]||"",typ=c["ma"+i+"Typ"],len=+c["ma"+i+"Len"]||20;let v=null;
@@ -2723,7 +2728,7 @@ function bsVP(th){const c=xcfg("bsi"),R=BS.R;if(!c.vpOn||!R.M.vp||!L)return;cons
   rs.addEventListener("pointermove",e=>{if(!rz)return;hSet(Math.max(70,Math.min(innerHeight*.7,rz.h+(rz.y-e.clientY))));paint()});
   const rzUp=()=>{if(rz){rz=null;LS("blcBodH",Math.round(box.getBoundingClientRect().height))}};rs.addEventListener("pointerup",rzUp);rs.addEventListener("pointercancel",rzUp)}
 </script>
-<script src="bps.js?v=9"></script>
+<script src="bps.js?v=10"></script>
 <script src="mcvd.js?v=2"></script>
 <script src="dw.js?v=7"></script>
 <script src="wl.js?v=20"></script>

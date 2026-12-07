@@ -271,7 +271,8 @@ function bpsCalc(){const c=xcfg("bps");BP.R=null;if(!c||!c.on||S.k.length<30)ret
       for(const[o,dir]of[[P.s,1],[P.r,-1]]){if(!o||(dir===1?!c.mSup:!c.mRes))continue;const vNow=o.y1+o.s*(tNow-o.t1);if(!(vNow>0))continue;const sup=dir===1,col=sup?c.mSupC:c.mResC;
         const tEnd=tNow+(+ext||0)*tfMs,yEnd=o.y1+o.s*(tEnd-o.t1),x1=tIdx(o.t1),xE=last+(+ext||0);mtf.push({dir,o,tf});
         R.Ls.push({x1,y1:o.y1,x2:xE,y2:yEnd,col,w:+w||1,dash:DASH[st]});
-        const lb=M.gLabel(M.gTxt(c.gmM,c.gmP,(sup?"HU ":"HW ")+nm,(sup?"Haupt-Unterstützung ":"Haupt-Widerstand ")+nm,nm,vNow),c.gmO,x1,o.y1,xE,yEnd,col,M.gSz(c.gmS),(sup?"Haupt-Unterstützung ":"Haupt-Widerstand ")+nm+": "+F(vNow));if(lb)R.Ts.push(lb);
+        const tc=typeof tlTouches==="function"?tlTouches(hk,o.t1,o.y1,o.s,sup,body):0,tcT=" · "+tc+"×",lt=M.gTxt(c.gmM,c.gmP,(sup?"HU ":"HW ")+nm,(sup?"Haupt-Unterstützung ":"Haupt-Widerstand ")+nm,nm,vNow);
+        const lb=M.gLabel(lt?lt+tcT:lt,c.gmO,x1,o.y1,xE,yEnd,col,M.gSz(c.gmS),(sup?"Haupt-Unterstützung ":"Haupt-Widerstand ")+nm+" (MTF-Trendlinien): "+F(vNow)+"\n"+tc+"× berührt"+(tc>=3?" – starke Linie":" – noch schwach (ab 3× stark)"));if(lb)R.Ts.push(lb);
         // Bruch / Retest für Schilder
         if(c.mLbl){let s0=0,bI=0;for(let i=0;i<nc;i++){if(k[i].t<o.since)continue;const a=A.atr14[i];if(!a)continue;const v=o.y1+o.s*(k[i].t-o.t1);
           if(s0===0&&(sup?k[i].c<v-c.tBrk*a:k[i].c>v+c.tBrk*a)){s0=1;bI=i;const cB=sup?c.mResC:c.mSupC;R.Ts.push({x:i,y:sup?k[i].h:k[i].l,pos:sup?"a":"b",box:bwA(cB,.85),col:txtOn(cB),t:nm+(sup?"▼":"▲"),sz:c.tLSz,tip:(sup?"Haupt-Unterstützung ":"Haupt-Widerstand ")+nm+(sup?" nach UNTEN gebrochen.\nDie Linie bleibt stehen – alte Unterstützung ist jetzt Widerstand. Auf einen Retest von unten achten.":" nach OBEN gebrochen.\nDie Linie bleibt stehen – alter Widerstand ist jetzt Unterstützung. Auf einen Retest von oben achten.")})}

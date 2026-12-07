@@ -52,6 +52,8 @@ function tabStil(d){const t=d.type;let h="";
   if(t==="pos"){h+=row("Farbe Ziel / Stop",`<div class="two">${colIn("cTp",d.cTp,"#3ccf8a")}${colIn("cSl",d.cSl,"#ff6b5e")}</div>`)
     +row("Einsatz",`<input type="number" data-k="amt" data-n="1" min="0" step="any" value="${d.amt||""}" placeholder="z. B. 50">`)+row("Hebel",`<input type="number" data-k="lev" data-n="1" min="1" max="500" step="1" value="${d.lev||""}" placeholder="z. B. 25">`)
     +`<div class="hint">Mit Einsatz (und Hebel) zeigt die Position Gewinn am Ziel und Verlust am Stop in der Kurswährung. Leer lassen = nur Prozent und CRV.</div>`
+    +row("CRV in der Box",`<div class="two"><select data-k="crvIn"><option value="" ${d.crvIn!==false?"selected":""}>an</option><option value="0" ${d.crvIn===false?"selected":""}>aus (dann im Text außen)</option></select><select data-k="crvX"><option value="l" ${!d.crvX||d.crvX==="l"?"selected":""}>links</option><option value="m" ${d.crvX==="m"?"selected":""}>Mitte</option><option value="r" ${d.crvX==="r"?"selected":""}>rechts</option></select></div>`)
+    +row("CRV Größe",`<input type="number" data-k="crvSz" data-n="1" min="8" max="40" step="1" value="${d.crvSz||14}">`)
     +row("Stop-Abstand im Gewinn (R)",`<select data-k="rl">${[["","1R, 2R, 3R … bis zum Ziel"],["1","nur 1R (Break-Even)"],["2","1R und 2R"],["3","1R bis 3R"],["0","aus"]].map(([v,t])=>`<option value="${v}" ${(d.rl==null?"":String(d.rl))===v?"selected":""}>${t}</option>`).join("")}</select>`)
     +`<div class="hint">1R = derselbe Abstand wie dein Stop, nur in Gewinnrichtung (Stop 0,58 % → 1R bei 0,58 % Gewinn). Ab 1R kannst du den Stop auf Einstieg ziehen (Break-Even), bei 2R, 3R Teilgewinne nehmen.</div>`}
   if(t==="aup"||t==="adn")h+=row("Text am Pfeil",`<input type="text" data-k="text" maxlength="40" value="${E(d.text||"")}" placeholder="optional">`);
@@ -102,6 +104,8 @@ function onInput(e){const t=e.target,d=cur;if(!d)return;const ds=t.dataset;
     else if(k==="text"){d.text=t.value.slice(0,80);if(!d.text&&(d.type==="tl"||d.type==="plabel"||d.type==="aup"||d.type==="adn"))delete d.text}
     else if(k==="ds"){if(t.value==="s")delete d.ds;else d.ds=t.value}
     else if(k==="rl"){if(t.value==="")delete d.rl;else d.rl=+t.value}
+    else if(k==="crvIn"){if(t.value==="")delete d.crvIn;else d.crvIn=false}
+    else if(k==="crvX"){if(t.value==="l")delete d.crvX;else d.crvX=t.value}
     else if(k==="fext"){if(t.value)d.fext=t.value;else delete d.fext}
     return upd(true)}
   if(ds.lv!=null){if(!d.lv||!d.lv.length)d.lv=fibRows(d).map(l=>({...l}));const l=d.lv[+ds.lv];if(!l)return;

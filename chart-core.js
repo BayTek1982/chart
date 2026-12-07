@@ -657,11 +657,14 @@ function drawDrawings(ctx,L,k,tf,list,sel,th){if(!L||!list||!list.length)return;
         ln(xa,ye,xa+xw,ye,th.fg,1.5);const tp=(d.tp/e-1)*100,sl=(d.sl/e-1)*100,crv=Math.abs(d.tp-e)/Math.abs(e-d.sl||1);
         // Beschriftung: Ziel und Stop außen an der Box, Einstieg rechts neben der Linie – mit Mindestabstand, damit sich bei flacher Box nichts überdeckt
         const sg=lg?-1:1,yT=lg?Math.min(yt-9,ye-15):Math.max(yt+9,ye+15),yS=lg?Math.max(ys+9,ye+15):Math.min(ys-9,ye-15);
-        tx(`${lg?"Long":"Short"} · Ziel ${fmt(d.tp)} (${tp>=0?"+":""}${nf(tp,2)} %) · CRV ${nf(crv,2)}${qty?` · Gewinn +${fmt(Math.abs(d.tp-e)*qty)}`:""}`,xa+4,yT,cT,null,1);
+        tx(`${lg?"Long":"Short"} · Ziel ${fmt(d.tp)} (${tp>=0?"+":""}${nf(tp,2)} %)${d.crvIn===false?` · CRV ${nf(crv,2)}`:""}${qty?` · Gewinn +${fmt(Math.abs(d.tp-e)*qty)}`:""}`,xa+4,yT,cT,null,1);
         tx(`Stop ${fmt(d.sl)} (${sl>=0?"+":""}${nf(sl,2)} %)${qty?` · Verlust −${fmt(Math.abs(e-d.sl)*qty)}`:""}`,xa+4,yS,cS,null,1);tx(`Einstieg ${fmt(e)}${qty?` · ${d.lev>1?d.lev+"x · ":""}Einsatz ${fmt(+d.amt)}`:""}`,xa+xw+6,ye,th.fg);
+        // CRV groß in der Box, am Ziel-Rand (Größe und Lage einstellbar)
+        if(d.crvIn!==false&&xw>20){const fs=Math.max(8,Math.min(40,+d.crvSz||14)),al=d.crvX==="m"?"center":d.crvX==="r"?"right":"left",xx=al==="center"?xa+xw/2:al==="right"?xa+xw-6:xa+6,yy=lg?yt+fs*.8+4:yt-fs*.8-4;
+          ctx.save();ctx.font=`700 ${fs}px "JetBrains Mono",monospace`;ctx.textAlign=al;ctx.textBaseline="middle";const ct=`CRV ${nf(crv,2)}`,tw=ctx.measureText(ct).width,bx=al==="center"?xx-tw/2:al==="right"?xx-tw:xx;ctx.fillStyle=ra(th.bg,.75);ctx.fillRect(bx-4,yy-fs*.65,tw+8,fs*1.3);ctx.fillStyle=cT;ctx.fillText(ct,xx,yy);ctx.restore()}
         // Stop-Abstand im Gewinn: 1R, 2R … (gleicher Abstand wie der Stop) – zeigt, wann Break-Even oder Teilgewinn sinnvoll ist
         {const r1=Math.abs(e-d.sl),tpD=Math.abs(d.tp-e),mx=d.rl==null?Math.min(10,Math.floor(tpD/r1+1e-9)):+d.rl;if(r1>0&&mx>0)for(let m=1;m<=mx;m++){const pr=e+(lg?1:-1)*m*r1;if(d.rl==null&&m*r1>tpD+1e-12)break;const yy=Y(pr);
-          ln(xa,yy,xa+xw,yy,ra(cT,m===1?.95:.6),1,[4,3]);const pc=(pr/e-1)*100;tx(`${m}R ${pc>=0?"+":""}${nf(pc,2)} %${m===1?" · Break-Even":""}`,xa+xw-4,yy-7,ra(cT,m===1?1:.8),"right")}}
+          ln(xa,yy,xa+xw,yy,ra(cT,m===1?.95:.6),1,[4,3]);const pc=(pr/e-1)*100;{const rL=d.crvIn!==false&&d.crvX==="r";tx(`${m}R ${pc>=0?"+":""}${nf(pc,2)} %${m===1?" · Break-Even":""}`,rL?xa+4:xa+xw-4,yy-7,ra(cT,m===1?1:.8),rL?"left":"right")}}}
         {const R=posRef(d,k,tf,Y);if(R){const xr=X(R.q.t),yr=R.y,cc=lg?cT:cS,s=6;ln(xr,yr,xa,ye,ra(cc,.55),1,[2,3]);ctx.fillStyle=cc;ctx.beginPath();if(lg){ctx.moveTo(xr,yr-s);ctx.lineTo(xr-s,yr+s);ctx.lineTo(xr+s,yr+s)}else{ctx.moveTo(xr,yr+s);ctx.lineTo(xr-s,yr-s);ctx.lineTo(xr+s,yr-s)}ctx.closePath();ctx.fill();
           tx(tlab(R.q.t,tf,true),xr,lg?yr+s+9:yr-s-9,cc,"center")}}break}
       case"measure":{if(p.length<2)break;const x1=X(p[0].t),x2=X(p[1].t),y1=Y(p[0].p),y2=Y(p[1].p),up=p[1].p>=p[0].p,col=up?"#5b9bff":"#ff6b5e",xa=Math.min(x1,x2),xb=Math.max(x1,x2),ya=Math.min(y1,y2),yb=Math.max(y1,y2),mx=(x1+x2)/2,my=(y1+y2)/2;

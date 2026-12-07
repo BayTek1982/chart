@@ -535,9 +535,13 @@ function tlEnds(d,x1,y1,x2,y2,pw){let xa=x1,ya=y1,xb=x2,yb=y2;if(xb<xa){xa=x2;ya
 // Heikin-Ashi-Kerzen (geglättet, nur für die Anzeige)
 function haOf(k){const o=new Array(k.length);for(let i=0;i<k.length;i++){const x=k[i],c=(x.o+x.h+x.l+x.c)/4,op=i?(o[i-1].o+o[i-1].c)/2:(x.o+x.c)/2;o[i]={t:x.t,o:op,c,h:Math.max(x.h,op,c),l:Math.min(x.l,op,c),v:x.v}}return o}
 function fibLv(d,def){return d.lv&&d.lv.length?d.lv.filter(l=>l&&l.on!==false&&isFinite(l.v)):def.map(v=>({v}))}
+// Handy/Tablet (Finger): größere Anfasspunkte
+const COARSE=typeof matchMedia==="function"&&matchMedia("(pointer:coarse)").matches;
 function dwXY(L,k,tf){const X=t=>(tIdx(k,t,tf)-L.from+0.5)*L.cw;return{X,Y:L.Y,T:x=>idxT(k,L.from+x/L.cw-0.5,tf),P:L.P}}
+// Bezugskerze einer Long/Short-Position: Markierung unter (Long) bzw. über (Short) der Kerze
+function posRef(d,k,tf,Y){if(d.ref==null||!k.length)return null;const i=Math.max(0,Math.min(k.length-1,Math.round(tIdx(k,d.ref,tf)))),q=k[i],lg=d.tp>d.pts[0].p;return{q,lg,y:lg?Y(q.l)+16:Y(q.h)-16}}
 function dwHandles(d,L,k,tf){const {X,Y}=dwXY(L,k,tf),p=d.pts;
-  if(d.type==="pos")return[{h:"e",x:X(p[0].t),y:Y(p[0].p)},{h:"tp",x:X(p[0].t),y:Y(d.tp)},{h:"sl",x:X(p[0].t),y:Y(d.sl)},{h:"t2",x:X(d.t2),y:Y(p[0].p)}];
+  if(d.type==="pos"){const H=[{h:"e",x:X(p[0].t),y:Y(p[0].p)},{h:"tp",x:X(p[0].t),y:Y(d.tp)},{h:"sl",x:X(p[0].t),y:Y(d.sl)},{h:"t2",x:X(d.t2),y:Y(p[0].p)}];const R=posRef(d,k,tf,Y);if(R)H.push({h:"ref",x:X(R.q.t),y:R.y});return H}
   if(d.type==="hl")return[{h:0,x:Math.min(L.pw-30,Math.max(30,X(p[0].t))),y:Y(p[0].p)}];
   if(d.type==="brush")return[];
   const hs=p.map((q,i)=>({h:i,x:X(q.t),y:Y(q.p)}));
@@ -654,7 +658,9 @@ function drawDrawings(ctx,L,k,tf,list,sel,th){if(!L||!list||!list.length)return;
         // Beschriftung: Ziel und Stop außen an der Box, Einstieg rechts neben der Linie – mit Mindestabstand, damit sich bei flacher Box nichts überdeckt
         const sg=lg?-1:1,yT=lg?Math.min(yt-9,ye-15):Math.max(yt+9,ye+15),yS=lg?Math.max(ys+9,ye+15):Math.min(ys-9,ye-15);
         tx(`${lg?"Long":"Short"} · Ziel ${fmt(d.tp)} (${tp>=0?"+":""}${nf(tp,2)} %) · CRV ${nf(crv,2)}${qty?` · Gewinn +${fmt(Math.abs(d.tp-e)*qty)}`:""}`,xa+4,yT,cT,null,1);
-        tx(`Stop ${fmt(d.sl)} (${sl>=0?"+":""}${nf(sl,2)} %)${qty?` · Verlust −${fmt(Math.abs(e-d.sl)*qty)}`:""}`,xa+4,yS,cS,null,1);tx(`Einstieg ${fmt(e)}${qty?` · ${d.lev>1?d.lev+"x · ":""}Einsatz ${fmt(+d.amt)}`:""}`,xa+xw+6,ye,th.fg);break}
+        tx(`Stop ${fmt(d.sl)} (${sl>=0?"+":""}${nf(sl,2)} %)${qty?` · Verlust −${fmt(Math.abs(e-d.sl)*qty)}`:""}`,xa+4,yS,cS,null,1);tx(`Einstieg ${fmt(e)}${qty?` · ${d.lev>1?d.lev+"x · ":""}Einsatz ${fmt(+d.amt)}`:""}`,xa+xw+6,ye,th.fg);
+        {const R=posRef(d,k,tf,Y);if(R){const xr=X(R.q.t),yr=R.y,cc=lg?cT:cS,s=6;ln(xr,yr,xa,ye,ra(cc,.55),1,[2,3]);ctx.fillStyle=cc;ctx.beginPath();if(lg){ctx.moveTo(xr,yr-s);ctx.lineTo(xr-s,yr+s);ctx.lineTo(xr+s,yr+s)}else{ctx.moveTo(xr,yr+s);ctx.lineTo(xr-s,yr-s);ctx.lineTo(xr+s,yr-s)}ctx.closePath();ctx.fill();
+          tx(tlab(R.q.t,tf,true),xr,lg?yr+s+9:yr-s-9,cc,"center")}}break}
       case"measure":{if(p.length<2)break;const x1=X(p[0].t),x2=X(p[1].t),y1=Y(p[0].p),y2=Y(p[1].p),up=p[1].p>=p[0].p,col=up?"#5b9bff":"#ff6b5e",xa=Math.min(x1,x2),xb=Math.max(x1,x2),ya=Math.min(y1,y2),yb=Math.max(y1,y2),mx=(x1+x2)/2,my=(y1+y2)/2;
         ctx.fillStyle=ra(col,.14);ctx.fillRect(xa,ya,xb-xa,yb-ya);
         // Pfeile wie in TradingView: senkrecht = Preisänderung, waagerecht = Zeit
@@ -676,9 +682,9 @@ function drawDrawings(ctx,L,k,tf,list,sel,th){if(!L||!list||!list.length)return;
         ctx.fillStyle=ra(d.fill||c,(d.fop!=null?+d.fop:8)/100);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x2,y2+o);ctx.lineTo(x1,y1+o);ctx.closePath();ctx.fill();
         ln(x1,y1,x2,y2,c,w,ds);ln(x1,y1+o,x2,y2+o,c,w,ds);ln(x1,y1+o/2,x2,y2+o/2,ra(c,.5),1,[4,4]);break}}
     if(d.lock&&sel===d.id){ctx.font="12px system-ui";ctx.textAlign="left";ctx.fillStyle=c;ctx.fillText("🔒",X(p[0].t)+6,Y(p[0].p)-12)}
-    if(sel===d.id&&!d.lock){dwHandles(d,L,k,tf).forEach(h=>{ctx.fillStyle=th.bg;ctx.strokeStyle=c;ctx.lineWidth=2;ctx.setLineDash([]);ctx.beginPath();if(h.s)ctx.rect(h.x-4.5,h.y-4.5,9,9);else ctx.arc(h.x,h.y,5,0,7);ctx.fill();ctx.stroke()})}});
+    if(sel===d.id&&!d.lock){dwHandles(d,L,k,tf).forEach(h=>{ctx.fillStyle=th.bg;ctx.strokeStyle=c;ctx.lineWidth=2;ctx.setLineDash([]);ctx.beginPath();{const r=COARSE?9:5.5;if(h.s)ctx.rect(h.x-r,h.y-r,2*r,2*r);else ctx.arc(h.x,h.y,r,0,7)}ctx.fill();ctx.stroke()})}});
   ctx.restore()}
 
-return{addTf:(k,ms,base)=>{TFMS[k]=ms;PIV[k]=PIV[base]||10},heatPal:t=>{PALTV=!!t},dfLevels,DEF,PIV,THEME,withDefaults,compute,draw,summary,fmt,tlab,vprofile,rkCol,heatCol,heatTxt,tIdx,idxT,drawDrawings,dwHandles,dwHit,LBOX,DFIB,FIBX};
+return{coarse:COARSE,addTf:(k,ms,base)=>{TFMS[k]=ms;PIV[k]=PIV[base]||10},heatPal:t=>{PALTV=!!t},dfLevels,DEF,PIV,THEME,withDefaults,compute,draw,summary,fmt,tlab,vprofile,rkCol,heatCol,heatTxt,tIdx,idxT,drawDrawings,dwHandles,dwHit,LBOX,DFIB,FIBX};
 })();
 if(typeof module!=="undefined")module.exports=CC;

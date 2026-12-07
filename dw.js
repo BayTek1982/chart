@@ -23,6 +23,8 @@ function applyStyle(d,st){STYLEKEYS.forEach(k=>delete d[k]);delete d.ext;Object.
 // ---------- Sichtbarkeit ----------
 // Zeitrahmen → Einheit und Anzahl (15m → m/15, 4h → h/4, 1w → w/1, 1M → M/1)
 function tfUnit(tf){if(tf==="1M")return["M",1];const ms=KSTEP[tf]||0;if(!ms)return null;if(ms<36e5)return["m",ms/6e4];if(ms<864e5)return["h",ms/36e5];if(ms<6048e5)return["d",ms/864e5];return["w",ms/6048e5]}
+window.dwVisHere=()=>{const u=tfUnit(S.tf);return u?{[u[0]]:[u[1],u[1]]}:null};
+window.dwVisOnlyHere=d=>{const v=dwVisHere();return!!(d&&d.vis&&v&&JSON.stringify(d.vis)===JSON.stringify(v))};
 window.dwVis=d=>{if(!d||!d.vis)return true;const u=tfUnit(S.tf);if(!u)return true;const r=d.vis[u[0]];return!!r&&u[1]>=r[0]&&u[1]<=r[1]};
 
 // ---------- Hilfen ----------

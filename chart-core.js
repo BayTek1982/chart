@@ -37,7 +37,7 @@ jra:{on:false,dday:true,clx:true,w52:true,e10:true,e21:true,s30:true,s40:true,s5
   rsi:{on:false,len:14,hi:80,lo:20,div:true,col:"#b388ff",cDivUp:"#00e5ff",cDivDn:"#ff4081"},
   macd:{on:false,f:12,s:26,sig:9,cM:"#5b9bff",cS:"#ff9800"},
   // Kaufdruck je Börse (Multi-Exchange-CVD): Market-Käufe minus Market-Verkäufe in USD, aufaddiert ab dem letzten Zurücksetzen
-  mcvd:{on:false,reset:"tag",spot:true,perp:true,bin:true,byb:true,okx:true,cb:true,sig:true,cBin:"#f0b90b",cByb:"#c08a4b",cOkx:"#b0b8c4",cCb:"#2f7bff"},
+  mcvd:{on:false,reset:"tag",spot:true,perp:true,bin:true,byb:true,okx:true,cb:true,sig:true,tbl:true,tblPos:"or",tblSz:"klein",cBin:"#f0b90b",cByb:"#c08a4b",cOkx:"#b0b8c4",cCb:"#2f7bff"},
   risk:{on:false,table:true,step:0.1,price:true,share:true,pos:"or",gr:"klein",warm:365},
   heat:{on:true,len:20,table:true,tabOrt:"or",tabGr:"klein",cBg:"#000000",cTxt:"#ffffff",kerzen:false},
   bwi:{on:false,pivLen:10,zz:true,autoPv:true,skOn:true,bMin:0.5,bTrack:true,structSel:"gross",showKorr:true,korrStr:"0.5; 0.559; 0.618; 0.667; 0.786; 0.882",korrBars:5,ext1:1.618,ext2:2,showA:true,showInv:false,strict200:false,provOn:true,provR:2,show100:true,tolPct:2,

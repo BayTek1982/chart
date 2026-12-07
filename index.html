@@ -192,7 +192,7 @@ html,body{height:100%;overflow:hidden}
 #kbHelp table{border-collapse:collapse;font-size:.86rem}#kbHelp td{padding:4px 10px 4px 0;vertical-align:top}#kbHelp kbd{font:700 .78rem var(--f-num);background:var(--chip);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
 #eyeMenu button:hover{background:var(--chip)}#eyeMenu button:disabled{opacity:.45;cursor:default}#eyeMenu .ck{width:16px;color:var(--gold);font-weight:800}
 #eyeMenu button[data-e="all"]{border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px}
-.indHide #bodBox,.indHide #heatTab,.indHide #rkTab,.indHide #bpMt,.indHide #bpVt,.indHide #bsBias,.indHide #bsIm,.indHide #bsLs,.indHide #bfVp,.indHide #bfRk,.indHide #bwRt,.indHide #bwTb,.indHide #bwMt,.indHide #bwTip{display:none!important}
+.indHide #bodBox,.indHide #heatTab,.indHide #rkTab,.indHide #bpMt,.indHide #bpVt,.indHide #bsBias,.indHide #bsIm,.indHide #bsLs,.indHide #bfVp,.indHide #bfRk,.indHide #mcTbl,.indHide #bwRt,.indHide #bwTb,.indHide #bwMt,.indHide #bwTip{display:none!important}
 #tfMenu{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.4);padding:8px;display:grid;grid-template-columns:repeat(3,auto);gap:4px;max-width:calc(100vw - 16px)}
 #tfMenu .h{grid-column:1/-1;font-size:.74rem;color:var(--muted);padding:2px 4px 4px}
 #tfMenu .it{display:flex;align-items:center;border-radius:8px;background:var(--chip)}
@@ -402,7 +402,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
     <button id="axAl" hidden title="Alarm bei diesem Preis anlegen">🔔＋</button>
     <div class="tools" id="tools"></div><button id="toolTg" type="button" title="Zeichenwerkzeuge ein-/ausblenden">✎</button>
     <div id="heatTab" hidden></div><div id="rkTab" class="bwt" hidden></div>
-    <div class="bwt" id="bpMt" hidden></div><div class="bwt" id="bpVt" hidden></div><div class="bwt" id="bsBias" hidden></div><div class="bwt" id="bsIm" hidden></div><div class="bwt" id="bsLs" hidden></div><div class="bwt" id="bfVp" hidden></div><div class="bwt" id="bfRk" hidden></div><div class="bwt" id="bwRt" hidden></div><div class="bwt" id="bwTb" hidden></div><div class="bwt" id="bwMt" hidden></div><div id="bwTip" hidden></div>
+    <div class="bwt" id="bpMt" hidden></div><div class="bwt" id="bpVt" hidden></div><div class="bwt" id="bsBias" hidden></div><div class="bwt" id="bsIm" hidden></div><div class="bwt" id="bsLs" hidden></div><div class="bwt" id="bfVp" hidden></div><div class="bwt" id="bfRk" hidden></div><div class="bwt" id="mcTbl" hidden></div><div class="bwt" id="bwRt" hidden></div><div class="bwt" id="bwTb" hidden></div><div class="bwt" id="bwMt" hidden></div><div id="bwTip" hidden></div>
     <div class="ebar" id="ebar" hidden></div>
     <div id="plcBar" hidden><b id="plcN"></b><span id="plcT"></span><button id="plcX" type="button" title="Abbrechen">🗑</button></div>
     <div class="loading" id="loading">Lädt …</div>
@@ -424,7 +424,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=2"></script>
-<script src="chart-core.js?v=52"></script>
+<script src="chart-core.js?v=53"></script>
 <script src="tools2.js?v=1"></script>
 <script>
 "use strict";
@@ -897,7 +897,7 @@ function paint(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const 
   L=CC.draw(ctx,r.width,r.height,{cd:cdText(),lblN:S.lblN,k:S.k,I:S.indHide?Object.assign({},S.I,{ma:[]}):S.I,cfg:S.indHide?hideCfg():S.cfg,tf:S.tf,view:S.view||{from:0,to:1},cross:S.cross,th,minP:S.minP,paneOrd:S.paneOrd,paneH:S.paneH,paneZ:S.paneZ,paneO:S.paneO,scale:VW.scale,ctype:VW.ctype,cmp:cmpArr()})});
   if(L&&S.k.length)safe(()=>CC.drawDrawings(ctx,L,S.k,S.tf,dispDw(),S.sel,th));if(L&&S.k.length)safe(()=>dwExtra(th));if(L&&S.k.length)safe(()=>gzDraw(th));gzChip();
   // Setz-Markierung: Ring an der Stelle, an der der nächste Punkt landet (Handy und PC)
-  if(L&&S.cross&&S.cross.y<L.mainH&&S.cross.x<=L.pw&&(PLC||S.pend||(S.tool&&plcOk(S.tool))))safe(()=>{ctx.save();ctx.lineWidth=2;ctx.strokeStyle=th.bg;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,7.5,0,7);ctx.stroke();ctx.strokeStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,6,0,7);ctx.stroke();ctx.fillStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,1.8,0,7);ctx.fill();ctx.restore();ptag(S.cross.x,S.cross.y,L.P(S.cross.y),th.gold,S.cross.y>34,th)});if(L&&S.k.length&&!S.indHide){safe(()=>bsiPaint(th));safe(()=>bftPaint(th));safe(()=>bft2Paint(th));safe(()=>bwiPaint(th));if(window.bpsPaint)safe(()=>bpsPaint(th));safe(()=>bodMain(th));safe(()=>bodPaint(th));safe(()=>jraPaint(th))}safe(heatPaint);safe(rkPaint);{let m=LWN;(L&&L.lbR||[]).forEach(r=>{if(r.w>m)m=r.w});const old=S.lblW;S.lblW=m;if(S.keepR&&S._krN>0&&m>old+20&&!S._kr){S._kr=1;requestAnimationFrame(()=>{S._kr=0;paint()})}}if(PLC&&!S.tool&&!S.pend)plcEnd();renderEbar();ohlc();$("autoB").hidden=!(S.view&&S.view.man);{const g=$("scG");if(g&&L){g.style.bottom="auto";g.style.top=Math.max(40,L.mainH-34)+"px"}} // Knöpfe unten rechts im Hauptchart – nicht über den unteren Fenstern (dort lägen sie auf Werten und Schildern)
+  if(L&&S.cross&&S.cross.y<L.mainH&&S.cross.x<=L.pw&&(PLC||S.pend||(S.tool&&plcOk(S.tool))))safe(()=>{ctx.save();ctx.lineWidth=2;ctx.strokeStyle=th.bg;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,7.5,0,7);ctx.stroke();ctx.strokeStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,6,0,7);ctx.stroke();ctx.fillStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,1.8,0,7);ctx.fill();ctx.restore();ptag(S.cross.x,S.cross.y,L.P(S.cross.y),th.gold,S.cross.y>34,th)});if(L&&S.k.length&&!S.indHide){safe(()=>bsiPaint(th));safe(()=>bftPaint(th));safe(()=>bft2Paint(th));safe(()=>bwiPaint(th));if(window.bpsPaint)safe(()=>bpsPaint(th));safe(mcTblPaint);safe(()=>bodMain(th));safe(()=>bodPaint(th));safe(()=>jraPaint(th))}safe(heatPaint);safe(rkPaint);{let m=LWN;(L&&L.lbR||[]).forEach(r=>{if(r.w>m)m=r.w});const old=S.lblW;S.lblW=m;if(S.keepR&&S._krN>0&&m>old+20&&!S._kr){S._kr=1;requestAnimationFrame(()=>{S._kr=0;paint()})}}if(PLC&&!S.tool&&!S.pend)plcEnd();renderEbar();ohlc();$("autoB").hidden=!(S.view&&S.view.man);{const g=$("scG");if(g&&L){g.style.bottom="auto";g.style.top=Math.max(40,L.mainH-34)+"px"}} // Knöpfe unten rechts im Hauptchart – nicht über den unteren Fenstern (dort lägen sie auf Werten und Schildern)
   // 🔔＋ am Fadenkreuz (wie das „+“ an der Preisskala in TradingView): Alarm beim Preis unter dem Fadenkreuz
   {const b=$("axAl"),c=S.cross,ok=L&&c&&S.k.length&&S.mkt==="k"&&!isPair(S.sym)&&!S.tool&&!S.pend&&!S.dwd&&c.y>4&&c.y<L.mainH-4&&c.x<=L.pw;b.hidden=!ok;if(ok){const h=b.offsetHeight||22;b.style.left=Math.max(0,L.pw-(b.offsetWidth||44)-3)+"px";b.style.top=Math.max(0,c.y-h/2)+"px"}}})}
 // Restzeit bis zum Schluss der laufenden Kerze (unter dem Kurs in der Preisskala)
@@ -1363,7 +1363,7 @@ const SCHEMA=[
 ALL.mcvd={k:"mcvd",t:"Kaufdruck je Börse",d:"Market-Käufe minus -Verkäufe in USD je Börse (Binance, Bybit, OKX, Coinbase), Spot und Perps",p:[
   {k:"reset",t:"Zurücksetzen",type:"sel",o:[["tag","täglich 0 Uhr UTC"],["sitzung","je Sitzung (Asien 0:00, Europa 7:00, USA 13:30 UTC)"],["sicht","ab dem sichtbaren Bereich"]]},
   {k:"spot",t:"Spot",type:"chk"},{k:"perp",t:"Perps (gestrichelt)",type:"chk"},{k:"bin",t:"Binance",type:"chk"},{k:"byb",t:"Bybit",type:"chk"},{k:"okx",t:"OKX",type:"chk"},{k:"cb",t:"Coinbase (nur Spot)",type:"chk"},
-  {k:"sig",t:"Ampel: Spot gegen Perps",type:"chk"},COL("cBin","Binance"),COL("cByb","Bybit"),COL("cOkx","OKX"),COL("cCb","Coinbase")],
+  {k:"sig",t:"Ampel: Spot gegen Perps",type:"chk"},{k:"tbl",t:"Zusätzlich als Tabelle im Chart",type:"chk"},{k:"tblPos",t:"Tabelle: Position",type:"sel",o:[["ol","Oben links"],["om","Oben Mitte"],["or","Oben rechts"],["ml","Mitte links"],["mr","Mitte rechts"],["ul","Unten links"],["um","Unten Mitte"],["ur","Unten rechts"]]},{k:"tblSz",t:"Tabelle: Größe",type:"sel",o:[["winzig","Winzig"],["klein","Klein"],["normal","Normal"],["gross","Groß"]]},COL("cBin","Binance"),COL("cByb","Bybit"),COL("cOkx","OKX"),COL("cCb","Coinbase")],
   i:"Zeigt je Börse, ob dort gerade mit Market-Orders gekauft oder verkauft wird: Market-Käufe zählen plus, Market-Verkäufe minus, umgerechnet in US-Dollar und aufaddiert. Die Linie steigt, wenn die Käufer drängen, und fällt, wenn die Verkäufer drängen. Spannend sind Abweichungen: Kauft zum Beispiel Coinbase (Spot, oft US-Anleger) kräftig, während die Perps bei Bybit verkaufen, treibt meist der Spot-Markt den Preis. Die Ampel oben fasst das zusammen. Zurücksetzen: jeden Tag um 0 Uhr UTC, zu Beginn jeder Handelssitzung oder ab der ersten sichtbaren Kerze (ab 1D wird nicht zurückgesetzt). Historie: Binance Spot und Futures für den ganzen Chart (aus den Kerzen), Bybit, OKX und Coinbase nur die letzten Minuten bis Stunden (Einzel-Trades) – ab dem Öffnen kommt alles live dazu. Nur für Kryptos gegen USDT."};
 ALL.jra={k:"jra",t:"Jens Rabe (JRA 1)",d:"Durchschnitte 10/21/30/40/50/150/200, D-Days, Climax, 52-Wochen-Hoch/Tief",p:[{k:"dday",t:"D-Day-Marker und Schild (über/unter EMA 21)",type:"chk"},{k:"clx",t:"Buying/Selling Climax (B / S)",type:"chk"},{k:"w52",t:"52-Wochen-Hoch/Tief",type:"chk"},
   {k:"lbl",t:"Beschriftung am Linienende (z. B. EMA 21)",type:"chk"},
@@ -2135,6 +2135,25 @@ function bwiCalc(){const c=xcfg("bwi");BW.R=null;if(!c.on||S.k.length<30)return;
   BW.R=R;bwMtfRows();
   const mk=S.sym+"|"+S.tf;if(c.mtfOn&&c.mTblOn&&BW.mtfKey!==mk){BW.mtfKey=mk;bwMtfLoad()}}
 
+// Kaufdruck je Börse zusätzlich als Tabelle: gleicher Abschnitt wie im Panel (ab dem letzten Zurücksetzen bzw. ab der ersten sichtbaren Kerze)
+function mcTblPaint(){const el=$("mcTbl"),c=S.cfg.mcvd,M=S.I&&S.I.mcvd;if(!el)return;if(!L||!c||!c.on||c.tbl===false||!M||!M.src||!M.src.length){el.hidden=true;return}
+  const k=S.k,n=k.length,last=n-1;let a=M.mode==="sicht"?Math.max(0,Math.floor(S.view?S.view.from:0)):0;if(M.mode!=="sicht")for(let i=last;i>0;i--)if(M.rs[i]){a=i;break}
+  const fu=v=>{if(v==null)return"–";const x=Math.abs(v),t=x>=1e9?(x/1e9).toFixed(2)+" Mrd":x>=1e6?(x/1e6).toFixed(2)+" Mio":x>=1e3?(x/1e3).toFixed(1)+" Tsd":x.toFixed(0);return(v>=0?"+":"−")+t.replace(".",",")+" $"};
+  const rows=M.src.map(q=>{let s=0,h=false;for(let i=a;i<=last;i++){const x=q.d[i];if(x!=null){s+=x;h=true}}return{q,s:h?s:null,l:q.d[last]}}).sort((x,y)=>(y.s??-1e99)-(x.s??-1e99));
+  const g=v=>v==null?"#888":v>=0?"#3ccf8a":"#ff6b5e",E=t=>String(t).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+  const cell=(t,col,bg,b)=>`<span style="color:${col};background:${bg||"rgba(19,23,34,.9)"};padding:1px 6px;${b?"font-weight:700;":""}text-align:${/^[+−–]/.test(t)?"right":"left"}">${E(t)}</span>`,hb="#1f3a5f";
+  const rl={tag:"seit 0 Uhr UTC",sitzung:"seit Sitzungsbeginn",sicht:"im sichtbaren Bereich"}[M.mode]||"";
+  const rl2={tag:"täglich 0 Uhr UTC",sitzung:"je Sitzung",sicht:"ab sichtbarem Bereich"}[M.mode]||"";
+  let h=`<span style="grid-column:1/-1;background:#131722;color:#e7ecf3;font-weight:700;padding:2px 6px">${E("Kaufdruck je Börse · "+rl2+(M.note?" · "+M.note:""))}</span>`;
+  if(M.sig)h+=`<span style="grid-column:1/-1;background:${M.sig.col};color:#fff;font-weight:700;padding:2px 6px;text-align:center">${E(M.sig.t)}</span>`;
+  h+=cell("Börse","#fff",hb,1)+cell("Kaufdruck "+rl,"#fff",hb,1)+cell("letzte Kerze","#fff",hb,1);
+  for(const r of rows){const bg=r.q.col||"#555",tc=/^#([0-9a-f]{6})$/i.test(bg)&&(parseInt(bg.slice(1,3),16)*299+parseInt(bg.slice(3,5),16)*587+parseInt(bg.slice(5,7),16)*114)/1000>150?"#111":"#fff";
+    h+=cell(r.q.n.toUpperCase(),tc,bg,1)+cell(fu(r.s),g(r.s))+cell(fu(r.l),g(r.l))}
+  const sum=f=>{let s=0,h=false;for(const r of rows)if(f(r)&&r.s!=null){s+=r.s;h=true}return h?s:null},sl=f=>{let s=0,h=false;for(const r of rows)if(f(r)&&r.l!=null){s+=r.l;h=true}return h?s:null};
+  const sp=sum(r=>!r.q.perp),pe=sum(r=>r.q.perp),al=sum(()=>true);
+  if(sp!=null&&pe!=null){h+=cell("Spot gesamt","#fff",hb,1)+cell(fu(sp),g(sp),null,1)+cell(fu(sl(r=>!r.q.perp)),g(sl(r=>!r.q.perp)))+cell("Perps gesamt","#fff",hb,1)+cell(fu(pe),g(pe),null,1)+cell(fu(sl(r=>r.q.perp)),g(sl(r=>r.q.perp)))}
+  h+=cell("Alle Börsen","#fff",hb,1)+cell(fu(al),g(al),null,1)+cell(fu(sl(()=>true)),g(sl(()=>true)));
+  el.style.gridTemplateColumns="repeat(3,auto)";el.innerHTML=h;el.hidden=false;bwPlace(el,c.tblPos||"or",0,0,c.tblSz||"klein")}
 function bwPlace(el,pos,ox,oy,gr){const s=el.style,W=L.pw,H=L.mainH,v=pos[0],h=pos[1];let x=h==="l"?54:h==="r"?W-6:W/2,y=v==="o"?6:v==="u"?H-6:H/2;x+=(+ox||0)/100*W;y+=(+oy||0)/100*H;
   s.left=x+"px";s.top=y+"px";s.transform=`translate(${h==="l"?"0":h==="r"?"-100%":"-50%"},${v==="o"?"0":v==="u"?"-100%":"-50%"})`;s.fontSize={winzig:"10px",klein:"11.5px",normal:"13px",gross:"15px"}[gr]||"11.5px"}
 function bwiPaint(th){const c=xcfg("bwi"),R=BW.R,rt=$("bwRt"),tb=$("bwTb"),mt=$("bwMt");BW.hit=[];

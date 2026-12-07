@@ -424,7 +424,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=2"></script>
-<script src="chart-core.js?v=50"></script>
+<script src="chart-core.js?v=51"></script>
 <script src="tools2.js?v=1"></script>
 <script>
 "use strict";
@@ -1323,7 +1323,7 @@ const SCHEMA=[
    i:"Automatische Trendlinien durch zwei Tiefs (Unterstützung) bzw. zwei Hochs (Widerstand), die bis heute nicht per Schlusskurs gebrochen wurden. Der Wert an der Preisachse zeigt, wo die Linie aktuell liegt."},
   {k:"sr",t:"S/R-Zonen",d:"Zonen aus mehreren Hochs/Tiefs",p:[COL("col","Farbe"),OP],
    i:"Bereiche, an denen der Kurs mehrfach gedreht hat (mindestens 2 Hochs/Tiefs auf ähnlicher Höhe). ×3 bedeutet: 3 Berührungen. Gezeigt werden die nächsten Zonen über und unter dem Kurs."},
-  {k:"vp",t:"Volumenprofil",d:"VAH, VAL, POC mit Profil",p:[{k:"range",t:"Bereich",type:"sel",o:[["vis","sichtbarer Bereich"],["100","letzte 100 Kerzen"],["200","letzte 200 Kerzen"],["500","letzte 500 Kerzen"]]},{k:"rows",t:"Zeilen",type:"num",min:20,max:150},{k:"va",t:"Value Area %",type:"num",min:50,max:90},{k:"hist",t:"Profil zeigen",type:"chk"},COL("cVA","VAH/VAL"),COL("cPOC","POC")],
+  {k:"vp",t:"Volumenprofil",d:"VAH, VAL, POC mit Profil",p:[{k:"range",t:"Bereich",type:"sel",o:[["vis","sichtbarer Bereich"],["20","letzte 20 Kerzen"],["30","letzte 30 Kerzen"],["50","letzte 50 Kerzen"],["75","letzte 75 Kerzen"],["100","letzte 100 Kerzen"],["200","letzte 200 Kerzen"],["300","letzte 300 Kerzen"],["500","letzte 500 Kerzen"],["1000","letzte 1000 Kerzen"]]},{k:"rows",t:"Zeilen",type:"num",min:20,max:150},{k:"va",t:"Value Area %",type:"num",min:50,max:90},{k:"hist",t:"Profil zeigen",type:"chk"},COL("cVA","VAH/VAL"),COL("cPOC","POC")],
    i:"Zeigt, auf welchen Preisen am meisten gehandelt wurde. POC = Preis mit dem meisten Volumen. VAH/VAL = obere/untere Grenze der Value Area (z. B. 70 % des Volumens). Diese Level wirken oft als Magnet bzw. Unterstützung/Widerstand."},
   {k:"liq",t:"Liquidität (Sweep)",d:"abgeholte Hochs/Tiefs am Docht",p:[{k:"n",t:"Anzahl",type:"num",min:1,max:15},COL("cBull","unten (bullisch)"),COL("cBear","oben (bärisch)")],
    i:"Ein altes Hoch oder Tief wird per Docht kurz überschritten, die Kerze schließt aber wieder zurück. Dort lagen Stopps (Liquidität), die abgeholt wurden – oft der Start einer Gegenbewegung. Der Docht wird eingefärbt, die gestrichelte Linie zeigt das abgeholte Level."},

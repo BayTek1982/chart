@@ -424,7 +424,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=2"></script>
-<script src="chart-core.js?v=53"></script>
+<script src="chart-core.js?v=54"></script>
 <script src="tools2.js?v=1"></script>
 <script>
 "use strict";
@@ -1108,7 +1108,7 @@ function dwStyle(d){const o={},hex=/^#[0-9a-f]{6}$/i,n=(v,a,b)=>typeof v==="numb
   for(const k of["extL","extR","lbl","bg","nolab","hl","lite"])if(d[k]===true)o[k]=true;
   for(const k of["fpx","ftl"])if(d[k]===false)o[k]=false;
   if(/^[lrb]$/.test(d.fext))o.fext=d.fext;
-  if(n(d.fop,0,100))o.fop=d.fop;if(n(d.amt,0,1e12)&&d.amt>0)o.amt=d.amt;if(n(d.lev,1,500))o.lev=d.lev;if(n(d.fs,8,40))o.fs=d.fs;if(n(d.vr,10,300))o.vr=Math.round(d.vr);if(n(d.vva,10,100))o.vva=d.vva;if(n(d.dev,.5,4))o.dev=d.dev;
+  if(n(d.fop,0,100))o.fop=d.fop;if(n(d.rl,0,3))o.rl=Math.round(d.rl);if(n(d.amt,0,1e12)&&d.amt>0)o.amt=d.amt;if(n(d.lev,1,500))o.lev=d.lev;if(n(d.fs,8,40))o.fs=d.fs;if(n(d.vr,10,300))o.vr=Math.round(d.vr);if(n(d.vva,10,100))o.vva=d.vva;if(n(d.dev,.5,4))o.dev=d.dev;
   if(Array.isArray(d.lv)){const lv=d.lv.filter(l=>l&&n(l.v,-20,50)).slice(0,40).map(l=>{const q={v:l.v,on:l.on!==false};if(hex.test(l.c))q.c=l.c;return q});if(lv.length)o.lv=lv}
   if(d.vis&&typeof d.vis==="object"){const v={};for(const u of["m","h","d","w","M"]){const r=d.vis[u];if(Array.isArray(r)&&n(r[0],1,1e4)&&n(r[1],1,1e4))v[u]=[r[0],r[1]]}o.vis=v}
   return o}
@@ -2753,7 +2753,7 @@ function bsVP(th){const c=xcfg("bsi"),R=BS.R;if(!c.vpOn||!R.M.vp||!L)return;cons
 </script>
 <script src="bps.js?v=10"></script>
 <script src="mcvd.js?v=2"></script>
-<script src="dw.js?v=8"></script>
+<script src="dw.js?v=9"></script>
 <script src="wl.js?v=20"></script>
 <script src="al.js?v=5"></script>
 <script src="split.js?v=1"></script>

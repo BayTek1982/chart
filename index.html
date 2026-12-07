@@ -623,8 +623,11 @@ async function load(keepView){if(RP&&RP.full){if(keepView)return;rpEnd(true)}con
     const kKey=r.src+"|"+S.mkt+"|"+S.sym+"|"+S.tf;
     // Auffrischen: bereits nachgeladene ältere Kerzen behalten
     if(keepView&&S.kKey===kKey&&S.kO.length&&r.k.length&&S.kO[0].t<r.k[0].t&&S.kO[S.kO.length-1].t>=r.k[0].t)r.k=S.kO.filter(x=>x.t<r.k[0].t).concat(r.k);
-    const grow=r.k.length-S.kO.length;S.kO=r.k;S.src=r.src;S.kKey=kKey;S.kSym=S.sym;await applyCur();if(id!==loadId)return;loadDw();try{wsStart()}catch(e){}
-    if(!keepView||!S.view)resetView();else if(atEnd){S.view.from+=grow;S.view.to+=grow}
+    // Wie viele Kerzen kommen vorne (ältere) und hinten (neuere) dazu? Vorne angefügte verschieben alle Positionen – der Ausschnitt muss immer mitwandern,
+    // sonst zeigt er plötzlich Kerzen aus der Vergangenheit (z. B. nach dem Nachladen auf 1000 Kerzen beim Zeitrahmen-Wechsel)
+    const oldN=S.kO.length,f0=oldN?S.kO[0].t:null;let pre=0;if(f0!=null&&r.k.length&&r.k[0].t<f0){let a=0,b=r.k.length-1;while(a<b){const m=(a+b)>>1;if(r.k[m].t<f0)a=m+1;else b=m}pre=r.k[a].t===f0?a:0}
+    const grow=r.k.length-oldN-pre;S.kO=r.k;S.src=r.src;S.kKey=kKey;S.kSym=S.sym;await applyCur();if(id!==loadId)return;loadDw();try{wsStart()}catch(e){}
+    if(!keepView||!S.view)resetView();else{const sh=pre+(atEnd?grow:0);S.view.from+=sh;S.view.to+=sh}
     recompute();cmpLoad();
     // Hitze und Risiko (Daten vom Coin-Scanner) laden nebenher und zeichnen nach – der Chart wartet nicht darauf
     refreshExt().then(()=>{if(id===loadId&&(S.cfg.risk.on||S.cfg.heat.on))recompute()});

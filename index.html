@@ -1931,7 +1931,9 @@ CC.heatPal(true);
 const HP={wc:null,pre:null};
 function heatCalc(ext){const Ld=LONG[S.mkt+":"+S.sym];if(!ext||!Ld||!Ld.wc||!Ld.wc.length)return;const k=S.kO,n=k.length,len=Math.max(1,Math.round(+S.cfg.heat.len||20)),wc=Ld.wc;
   if(HP.wc!==wc){HP.wc=wc;HP.pre=[0];for(const w of wc)HP.pre.push(HP.pre[HP.pre.length-1]+w[1])}
-  const pre=HP.pre,heat=new Array(n).fill(null);let j=0,any=false;
+  // Vorhandenen Verlauf (aus der Historie, bei Aktien aus dem Coin-Scanner) behalten und nur dort überschreiben, wo live gerechnet werden kann –
+  // bei Aktien liefert der Scanner nur die letzten 21 Wochen-Schlusskurse, live rechenbar sind damit nur die letzten 1–2 Wochen
+  const pre=HP.pre,heat=ext.heat&&ext.heat.length===n?ext.heat.slice():new Array(n).fill(null);let j=0,any=heat.some(v=>v!=null);
   for(let i=0;i<n;i++){const w=wkDay(dayOf(k[i].t));while(j<wc.length&&wc[j][0]<w)j++;
     if(j>=len-1){const c=k[i].c,avg=(pre[j]-pre[j-(len-1)]+c)/len;heat[i]=c/avg;any=true;if(i===n-1){ext.heatAvg=avg*S.F;ext.heatNow=c/avg}}}
   if(any)ext.heat=heat;else delete ext.heat}

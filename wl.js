@@ -46,6 +46,8 @@ let menu=null,impTxt="",impName="",sortOpen=false,FLAG=okFlags(ld("blcFlag",{}))
 // Notiz je Coin (z. B. „wartet auf 0,618“): steht klein unter dem Symbol
 const okNotes=n=>{const o={};if(n&&typeof n==="object")for(const s of Object.keys(n))if(/^[A-Z0-9./]{1,24}$/.test(s)&&typeof n[s]==="string"&&n[s].trim())o[s]=n[s].trim().slice(0,80);return o};
 let NOTE=okNotes(ld("blcNote",{}));
+// Mehrere Fenster/Tabs (geteilte Ansicht, zweiter Tab): Listen, Sortierung und Fähnchen aus dem anderen Fenster sofort übernehmen – sonst überschreibt ein Fenster mit altem Stand beim nächsten Speichern z. B. die eben gewählte Sortierung
+addEventListener("storage",e=>{try{if(e.key==="blcWl"&&e.newValue){const n=JSON.parse(e.newValue),ls=okLists(n&&n.lists);if(!ls.length)return;W.lists=ls;W.cur=ls[+n.cur]?+n.cur:0}else if(e.key==="blcFlag"&&e.newValue){FLAG=okFlags(JSON.parse(e.newValue))}else return;if(open()&&!imp&&!menu)draw()}catch(x){}});
 const saveW=()=>sv("blcWl",W),saveF=()=>sv("blcFlag",FLAG),L=()=>W.lists[W.cur]||W.lists[0];
 // Fähnchen-Filter: mehrere Farben gleichzeitig wählbar (Reihenfolge = Reihenfolge der Gruppen), bleibt über den Neustart erhalten
 FF=[...new Set(FF)].filter(f=>FL[f]);

@@ -266,6 +266,8 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
   const subs=[];if(cfg.rsi.on&&I.rsi)subs.push("rsi");if(cfg.macd.on&&I.macd)subs.push("macd");if(cfg.risk.on&&I.risk)subs.push("risk");if(cfg.heat.on&&I.heat)subs.push("heat");if(cfg.mcvd&&cfg.mcvd.on&&I.mcvd)subs.push("mcvd");
   // Reihenfolge und Höhe der unteren Fenster (vom Nutzer verschoben / gezogen)
   const ORD=S.paneOrd||[];subs.sort((a,b)=>{const ia=ORD.indexOf(a),ib=ORD.indexOf(b);return(ia<0?99:ia)-(ib<0?99:ib)});
+  // Zugeklappte Fenster verschwinden aus dem Chart und erscheinen als eigene Leiste darunter (wie BOD)
+  const minS=subs.filter(s=>(S.minP||{})[s]);for(const s of minS)subs.splice(subs.indexOf(s),1);
   const MIN=S.minP||{},PH=S.paneH||{},nFull=subs.filter(s=>!MIN[s]).length,fullH=nFull?Math.round((H-TA)*[0,0.2,0.17,0.15,0.13][nFull]):0,
     hOf0=s=>MIN[s]?18:PH[s]?Math.max(40,Math.round((H-TA)*PH[s])):fullH,sum0=subs.reduce((a,s)=>a+hOf0(s),0),sc=sum0>(H-TA)*.72?(H-TA)*.72/sum0:1,
     hOf=s=>MIN[s]?18:Math.round(hOf0(s)*sc),mainH=H-TA-subs.reduce((a,s)=>a+hOf(s),0);
@@ -482,7 +484,7 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
   if(Y(price)>=mT&&Y(price)<=mB)line(0,Y(price),pw,Y(price),price>=k[last].o?th.up:th.red,1,[1,3]);
 
   // Fadenkreuz
-  const L={pw,mainH,panes,X,Y,P,cw,from,to,i0,i1,TA,H,W,lo,hi,mT,mB,AX,lbR,pBtn:S._pBtn||[],scale:LOG?"log":SC,AXF};
+  const L={minS,pnames:{rsi:"RSI",macd:"MACD",risk:"Risiko",heat:"Hitze",mcvd:"Kaufdruck je Börse"},pw,mainH,panes,X,Y,P,cw,from,to,i0,i1,TA,H,W,lo,hi,mT,mB,AX,lbR,pBtn:S._pBtn||[],scale:LOG?"log":SC,AXF};
   // Fadenkreuz auch rechts von der letzten Kerze (Zukunft) und links davon, wie in TradingView
   if(S.cross){const {x,y}=S.cross;const i=Math.round(from+x/cw-0.5);if(i>=0&&x<pw&&x>=0){const cx=X(i);line(cx,0,cx,H-TA,th.cross,1,[3,3]);
       if(y<mainH){line(0,y,pw,y,th.cross,1,[3,3]);tagDraw(ctx,pw,y,th.grey,AXF(P(y)),AX,th,true)}

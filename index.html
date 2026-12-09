@@ -133,6 +133,11 @@ html,body{height:100%;overflow:hidden}
 #anaBody{border:0;border-radius:0;background:none}#anaBody .rows{grid-template-columns:1fr}
 .ccol{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;height:100%}
 .ccol .chartbox{flex:1 1 0;height:auto;min-height:0}
+#minBars{display:flex;flex-direction:column;gap:6px;flex:none}#minBars:empty{display:none}
+.minBar{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer;user-select:none}
+.minBar button{border:0;background:var(--chip);color:var(--fg);border-radius:6px;font:700 .72rem var(--f-body);padding:2px 7px;cursor:pointer}
+.minBar b{color:var(--fg);font:800 .76rem var(--f-body)}.minBar span{color:var(--muted);font:600 .66rem var(--f-num)}
+.indHide #minBars{display:none}
 .bodbox{position:relative;flex:0 0 clamp(176px,28%,270px);background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .bodbox canvas{cursor:default}
 .bodRs{position:absolute;left:0;right:0;top:0;height:9px;cursor:row-resize;z-index:3;touch-action:none}.bodRs::after{content:"";position:absolute;left:50%;top:3px;width:40px;height:3px;margin-left:-20px;border-radius:2px;background:var(--line)}
@@ -407,6 +412,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
     <div id="plcBar" hidden><b id="plcN"></b><span id="plcT"></span><button id="plcX" type="button" title="Abbrechen">🗑</button></div>
     <div class="loading" id="loading">Lädt …</div>
   </div>
+  <div id="minBars"></div>
   <div class="bodbox" id="bodBox" hidden><div class="bodRs" id="bodRs" title="Ziehen = Fenster höher/niedriger"></div><canvas id="bodCv"></canvas>
     <div class="bodH"><button id="bodZu" type="button" title="Fenster zuklappen / öffnen (auch Doppeltipp)">▾</button><b class="n">BOD V1.8</b><div class="seg" id="bodSeg"><button data-m="doi">ΔOI</button><button data-m="oi">OI</button><button data-m="delta">Delta</button><button data-m="cvd">CVD</button></div><span id="bodInfo"></span></div>
     <div id="bodTab" hidden></div><div id="bodTip" hidden></div>
@@ -424,7 +430,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=2"></script>
-<script src="chart-core.js?v=55"></script>
+<script src="chart-core.js?v=56"></script>
 <script src="tools2.js?v=1"></script>
 <script>
 "use strict";
@@ -897,7 +903,7 @@ function paint(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const 
   L=CC.draw(ctx,r.width,r.height,{cd:cdText(),lblN:S.lblN,k:S.k,I:S.indHide?Object.assign({},S.I,{ma:[]}):S.I,cfg:S.indHide?hideCfg():S.cfg,tf:S.tf,view:S.view||{from:0,to:1},cross:S.cross,th,minP:S.minP,paneOrd:S.paneOrd,paneH:S.paneH,paneZ:S.paneZ,paneO:S.paneO,scale:VW.scale,ctype:VW.ctype,cmp:cmpArr()})});
   if(L&&S.k.length)safe(()=>CC.drawDrawings(ctx,L,S.k,S.tf,dispDw(),S.sel,th));if(L&&S.k.length)safe(()=>dwExtra(th));if(L&&S.k.length)safe(()=>gzDraw(th));gzChip();
   // Setz-Markierung: Ring an der Stelle, an der der nächste Punkt landet (Handy und PC)
-  if(L&&S.cross&&S.cross.y<L.mainH&&S.cross.x<=L.pw&&(PLC||S.pend||(S.tool&&plcOk(S.tool))))safe(()=>{ctx.save();ctx.lineWidth=2;ctx.strokeStyle=th.bg;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,7.5,0,7);ctx.stroke();ctx.strokeStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,6,0,7);ctx.stroke();ctx.fillStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,1.8,0,7);ctx.fill();ctx.restore();ptag(S.cross.x,S.cross.y,L.P(S.cross.y),th.gold,S.cross.y>34,th)});if(L&&S.k.length&&!S.indHide){safe(()=>bsiPaint(th));safe(()=>bftPaint(th));safe(()=>bft2Paint(th));safe(()=>bwiPaint(th));if(window.bpsPaint)safe(()=>bpsPaint(th));safe(mcTblPaint);safe(()=>bodMain(th));safe(()=>bodPaint(th));safe(()=>jraPaint(th))}safe(heatPaint);safe(rkPaint);{let m=LWN;(L&&L.lbR||[]).forEach(r=>{if(r.w>m)m=r.w});const old=S.lblW;S.lblW=m;if(S.keepR&&S._krN>0&&m>old+20&&!S._kr){S._kr=1;requestAnimationFrame(()=>{S._kr=0;paint()})}}if(PLC&&!S.tool&&!S.pend)plcEnd();renderEbar();ohlc();$("autoB").hidden=!(S.view&&S.view.man);{const g=$("scG");if(g&&L){g.style.bottom="auto";g.style.top=Math.max(40,L.mainH-34)+"px"}} // Knöpfe unten rechts im Hauptchart – nicht über den unteren Fenstern (dort lägen sie auf Werten und Schildern)
+  if(L&&S.cross&&S.cross.y<L.mainH&&S.cross.x<=L.pw&&(PLC||S.pend||(S.tool&&plcOk(S.tool))))safe(()=>{ctx.save();ctx.lineWidth=2;ctx.strokeStyle=th.bg;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,7.5,0,7);ctx.stroke();ctx.strokeStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,6,0,7);ctx.stroke();ctx.fillStyle=th.gold;ctx.beginPath();ctx.arc(S.cross.x,S.cross.y,1.8,0,7);ctx.fill();ctx.restore();ptag(S.cross.x,S.cross.y,L.P(S.cross.y),th.gold,S.cross.y>34,th)});if(L&&S.k.length&&!S.indHide){safe(()=>bsiPaint(th));safe(()=>bftPaint(th));safe(()=>bft2Paint(th));safe(()=>bwiPaint(th));if(window.bpsPaint)safe(()=>bpsPaint(th));safe(minBarsPaint);safe(mcTblPaint);safe(()=>bodMain(th));safe(()=>bodPaint(th));safe(()=>jraPaint(th))}safe(heatPaint);safe(rkPaint);{let m=LWN;(L&&L.lbR||[]).forEach(r=>{if(r.w>m)m=r.w});const old=S.lblW;S.lblW=m;if(S.keepR&&S._krN>0&&m>old+20&&!S._kr){S._kr=1;requestAnimationFrame(()=>{S._kr=0;paint()})}}if(PLC&&!S.tool&&!S.pend)plcEnd();renderEbar();ohlc();$("autoB").hidden=!(S.view&&S.view.man);{const g=$("scG");if(g&&L){g.style.bottom="auto";g.style.top=Math.max(40,L.mainH-34)+"px"}} // Knöpfe unten rechts im Hauptchart – nicht über den unteren Fenstern (dort lägen sie auf Werten und Schildern)
   // 🔔＋ am Fadenkreuz (wie das „+“ an der Preisskala in TradingView): Alarm beim Preis unter dem Fadenkreuz
   {const b=$("axAl"),c=S.cross,ok=L&&c&&S.k.length&&S.mkt==="k"&&!isPair(S.sym)&&!S.tool&&!S.pend&&!S.dwd&&c.y>4&&c.y<L.mainH-4&&c.x<=L.pw;b.hidden=!ok;if(ok){const h=b.offsetHeight||22;b.style.left=Math.max(0,L.pw-(b.offsetWidth||44)-3)+"px";b.style.top=Math.max(0,c.y-h/2)+"px"}}})}
 // Restzeit bis zum Schluss der laufenden Kerze (unter dem Kurs in der Preisskala)
@@ -947,7 +953,13 @@ function paneMove(x,y){if(!paneDrag){if(L&&L.panes&&L.panes.some(q=>!q.mini&&Mat
   if(paneDrag.zoom){S.paneZ[paneDrag.s]=Math.max(.1,Math.min(20,paneDrag.z0*Math.exp((paneDrag.y0-y)/-120)));paint();return true}
   const H=L.H-L.TA,h=Math.max(40,Math.min(H*.6,paneDrag.bot-y));S.paneH[paneDrag.s]=h/H;paint();return true}
 function paneUp(){if(!paneDrag)return false;paneDrag=null;LS("blcPH",S.paneH);LS("blcPZ",S.paneZ);return true}
-function dblAt(x,y){const p=L&&L.panes&&L.panes.find(q=>y>=q.top&&y<q.top+q.h);if(!p)return false;S.minP[p.s]=!S.minP[p.s];try{localStorage.setItem("blcMin",JSON.stringify(S.minP))}catch(e){}paint();return true}
+// Zugeklappte untere Fenster als Leisten unter dem Chart (wie BOD): ▸ oder Doppeltipp auf die Leiste öffnet, Doppeltipp im offenen Fenster klappt zu
+function minSet(s,v){if(v)S.minP[s]=true;else delete S.minP[s];try{localStorage.setItem("blcMin",JSON.stringify(S.minP))}catch(e){}paint()}
+function minBarsPaint(){const el=$("minBars");if(!el||!L)return;const ms=L.minS||[],key=ms.join(",");if(el.dataset.k===key)return;el.dataset.k=key;
+  el.innerHTML=ms.map(s=>`<div class="minBar" data-s="${s}" title="Öffnen: ▸ antippen oder Doppeltipp"><button type="button" data-s="${s}">▸</button><b>${(L.pnames||{})[s]||s}</b><span>zugeklappt</span></div>`).join("")}
+$("minBars").addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(b){e.stopPropagation();minSet(b.dataset.s,false)}});
+$("minBars").addEventListener("dblclick",e=>{const r=e.target.closest(".minBar");if(r){e.preventDefault();minSet(r.dataset.s,false)}});
+function dblAt(x,y){const p=L&&L.panes&&L.panes.find(q=>y>=q.top&&y<q.top+q.h);if(!p)return false;minSet(p.s,!S.minP[p.s]);return true}
 function idxAt(x){return S.view.from+x/((L?L.pw:cv.clientWidth-74)/(S.view.to-S.view.from))-0.5}
 function clampView(){const n=S.k.length,v=S.view,w=v.to-v.from;const W=Math.max(15,Math.min(n+60,w));const mid=(v.from+v.to)/2;v.from=mid-W/2;v.to=mid+W/2;
   if(v.to>n+W*0.6){v.to=n+W*0.6;v.from=v.to-W}if(v.from<-W*0.5){v.from=-W*0.5;v.to=v.from+W}}

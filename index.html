@@ -154,7 +154,7 @@ html,body{height:100%;overflow:hidden}
 #heatTab{pointer-events:auto!important;cursor:default}
 #rkTab{position:absolute;display:grid;gap:1px;font-family:var(--f-num);font-weight:600;line-height:1.35;z-index:3;white-space:nowrap;overflow-y:auto;background:rgba(0,0,0,.85);border:1px solid rgba(128,128,128,.4)}
 #rkTab span{padding:1px 7px;color:#fff;background:rgba(0,0,0,.85)}
-.tbg{opacity:.22}.tmin>*:not(:first-child){display:none!important}.tmin{opacity:.8}
+.tbg1{opacity:.55}.tbg{opacity:.22}.tmin>*:not(:first-child){display:none!important}.tmin{opacity:.8}
 #bodTip{position:absolute;left:8px;bottom:6px;max-width:min(420px,calc(100% - var(--ax,74px) - 16px));background:var(--fg);color:var(--bg);font-size:.78rem;line-height:1.4;padding:7px 10px;border-radius:8px;white-space:pre-line;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 
 /* ----- Schritt 1: Handy, Zeitrahmen-Favoriten, Werkzeuge, Fenster zuklappen ----- */
@@ -2211,10 +2211,11 @@ function bwiPaint(th){const c=xcfg("bwi"),R=BW.R,rt=$("bwRt"),tb=$("bwTb"),mt=$(
   const show=f=>{if(!f){tip.hidden=true;return}tip.textContent=f.h.tip;tip.hidden=false;const bx=$("box").getBoundingClientRect();tip.style.left=Math.min(f.x+14,bx.width-270)+"px";tip.style.top=Math.max(4,Math.min(f.y+16,bx.height-150))+"px"};
   cv.addEventListener("pointermove",e=>{if(e.pointerType==="mouse")show(BW.hit.length||BF.hit.length||BS.hit.length||(window.BP&&BP.hit.length)?find(e):null)});cv.addEventListener("pointerleave",()=>{tip.hidden=true});cv.addEventListener("click",e=>{const f=find(e);if(f){show(f);clearTimeout(tip._t);tip._t=setTimeout(()=>{tip.hidden=true},6000)}})}
 
-// Tabellen per Doppelklick: normal → Hintergrund (durchscheinend) → minimiert → normal
+// Tabellen per Doppelklick: normal → durchscheinend → stark durchscheinend → minimiert → normal
 {const KEY="blcTab";let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-  const ap=el=>{const v=st[el.id]||0;el.classList.toggle("tbg",v===1);el.classList.toggle("tmin",v===2);el.title=v===2?"Doppelklick: wieder einblenden":"Doppelklick: in den Hintergrund / minimieren"};
-  ["bwRt","bwTb","bwMt","bodTab","heatTab","bfVp","bfRk","bsBias","bsLs","bpMt","bpVt","rkTab","bsIm"].forEach(id=>{const el=$(id);if(!el)return;ap(el);el.addEventListener("dblclick",e=>{e.preventDefault();e.stopPropagation();st[id]=((st[id]||0)+1)%3;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}ap(el)})})}
+  if(!st._v){for(const k in st)if(st[k]===2)st[k]=3;st._v=2}// früher: 2 = minimiert
+  const ap=el=>{const v=st[el.id]||0;el.classList.toggle("tbg1",v===1);el.classList.toggle("tbg",v===2);el.classList.toggle("tmin",v===3);el.title=v===3?"Doppelklick: wieder einblenden":"Doppelklick: durchscheinend → stärker durchscheinend → minimieren"};
+  ["bwRt","bwTb","bwMt","bodTab","heatTab","bfVp","bfRk","bsBias","bsLs","bpMt","bpVt","rkTab","bsIm","mcTbl"].forEach(id=>{const el=$(id);if(!el)return;ap(el);el.addEventListener("dblclick",e=>{e.preventDefault();e.stopPropagation();st[id]=((st[id]||0)+1)%4;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}ap(el)})})}
 
 // alte Einzel-Schalter aus dem Chart-Bot sind im Wellen Indikator aufgegangen
 S.cfg.sk.on=false;S.cfg.rsic.on=false;S.cfg.liq.on=false;

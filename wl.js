@@ -65,7 +65,7 @@ async function dayOpen(id,kl,q){const day=Math.floor(Date.now()/864e5),key=id+"|
   const miss=syms.filter(s=>q[s]&&DO.m[s]==null).slice(0,120);if(!miss.length)return;let i=0;
   const run=async()=>{while(i<miss.length){const s=miss[i++];try{const o=await kl(s,day*864e5);if(DO.k===key)DO.m[s]=o>0?o:0}catch(e){}}};
   Promise.all([run(),run(),run(),run()]).then(()=>{if(DO.k!==key)return;sv("blcDayO",DO);dayApply(Q);if(open()&&!imp&&!menu)draw()})}
-async function quotes(){if(qBusy)return;qBusy=true;try{
+async function quotes(){if(qBusy)return;qBusy=true;QDAY=Math.floor(Date.now()/864e5);try{
   const A=typeof EX!=="undefined"&&EX.get(S.ex);
   if(A){const q={};(await A.tick()).forEach(x=>{q[x.s]={p:x.p,ch:x.ch,d:x.d,v:x.v,h:x.h,l:x.l}});Q=q;if(A.id!=="bitget")dayOpen(A.id,async(s,t0)=>{const a=await A.kl(s,"1d",2),c=a.find(x=>x.t===t0);return c?c.o:0},q)}
   else if(S.ex==="okx"){const j=await getJSON("https://www.okx.com/api/v5/market/tickers?instType=SWAP",10000);const q={};
@@ -206,6 +206,9 @@ function setup(){const b=$("wlBody");
   document.addEventListener("keydown",e=>{if(e.defaultPrevented||S.sel||!open()||e.target.closest("input,textarea,select"))return;if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
     const rw=[...document.querySelectorAll("#wlBody .wlRow")],it=rw.map(r=>r.dataset.y||r.dataset.s);if(!it.length)return;e.preventDefault();
     let i=it.indexOf(S.sym);i=i<0?0:(i+(e.key==="ArrowDown"?1:-1)+it.length)%it.length;pick(it[i],rw[i].dataset.y?"a":"k");setTimeout(draw,50)})}
+// Tagesbasis für die %-Anzeige im Chartkopf: Kurs ÷ (1 + Änd %) = Bezugskurs der Watchlist (gilt für den aktuellen UTC-Tag)
+let QDAY=-1;window.wlBase=s=>{const q=Q[s];if(!q||!q.p||q.ch==null||!isFinite(q.ch)||QDAY!==Math.floor(Date.now()/864e5))return null;return q.p/(1+q.ch/100)};
+window.wlQuotesOnce=()=>{if(QDAY!==Math.floor(Date.now()/864e5))quotes()};
 window.wlShow=()=>{draw();quotes();if(V.logo||V.sub)lgLoad()};window.wlCoinName=s=>(LG.n&&LG.n[s])||"";window.wlLists=()=>W.lists;
 window.wlFlagBtn=()=>{if(S.mkt!=="k")return"";const f=FLAG[S.sym]||0;return`<button class="ovFl${f?" set":""}" id="ovFl" style="--c:${f?FL[f][0]:"transparent"}" title="Fähnchen setzen"></button>`};
 document.addEventListener("click",e=>{const old=document.querySelector(".flPop");

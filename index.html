@@ -435,7 +435,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 </div>
 
 <script src="gz-core.js?v=3"></script>
-<script src="ex.js?v=2"></script>
+<script src="ex.js?v=3"></script>
 <script src="chart-core.js?v=56"></script>
 <script src="tools2.js?v=1"></script>
 <script>
@@ -1745,6 +1745,7 @@ $("refresh").onclick=()=>load();
 const WSU=["wss://data-stream.binance.vision/ws/","wss://stream.binance.com:9443/ws/"];
 let ws=null,wsKey="",wsT=0,wsI=0,rcT=0,gapT=0;
 function liveState(on,txt){$("live").classList.toggle("on",on);if(txt!=null)$("liveT").textContent=txt}
+let wsPollOk=0;
 function wsStop(){clearTimeout(wsT);if(ws){const s=ws;ws=null;clearInterval(s._p);try{s.close()}catch(e){}}}
 function wsStart(){if(document.documentElement.classList.contains("split")){wsStop();return}const key=S.src+"|"+S.sym+"|"+S.tf;
   if(!SRCOK()||!S.kO.length){wsStop();wsKey="";liveState(false,S.kO.length?"ohne Live":"–");return}
@@ -1755,8 +1756,8 @@ function wsStart(){if(document.documentElement.classList.contains("split")){wsSt
   // weitere Börsen (ex.js): anmelden, wach halten, jede Nachricht in eine Kerze übersetzen
   if(A){if(A.ws.binary)sock.binaryType="arraybuffer";
     sock.onopen=()=>{try{A.ws.sub(sock,sym,tf)}catch(_){}sock._l=Date.now();sock._p=setInterval(()=>{if(!A.ws.quiet&&Date.now()-sock._l>60000){try{sock.close()}catch(_){}if(sock.onclose)sock.onclose();return}try{A.ws.ping(sock)}catch(_){}},20000)};
-    {const t0=Date.now();let busy=false;const id=setInterval(async()=>{if(sock!==ws){clearInterval(id);return}if(busy||document.visibilityState!=="visible"||Date.now()-(sock._c||t0)<12000)return;busy=true;
-      try{const a=await A.kl(sym,tf,2);if(sock===ws)for(const c of a.slice(-2))if(c.c>0&&c.t>0){got=true;tick({t:c.t,o:c.o,h:c.h,l:c.l,c:c.c,v:c.v,V:c.b,i:tf,s:sym+"USDT"})}}catch(_){}busy=false},5000)}
+    {const t0=Date.now();let busy=false;const id=setInterval(async()=>{if(sock!==ws){clearInterval(id);return}if(busy||document.visibilityState!=="visible"||Date.now()-(sock._c||t0-9000)<12000)return;busy=true;
+      try{const a=await A.kl(sym,tf,2);if(sock===ws)for(const c of a.slice(-2))if(c.c>0&&c.t>0){got=true;wsPollOk=Date.now();if(!sock._c)$("live").title="Live per Abfrage alle 5 s ("+A.name+" antwortet nicht über die Live-Verbindung)";tick({t:c.t,o:c.o,h:c.h,l:c.l,c:c.c,v:c.v,V:c.b,i:tf,s:sym+"USDT"})}}catch(_){}busy=false},5000)}
     sock.onmessage=async e=>{sock._l=Date.now();if(sock!==ws)return;try{const c=await A.ws.msg(e.data,sym,tf,sock);if(c&&sock===ws&&c.c>0&&c.t>0){got=true;sock._c=Date.now();tick({t:c.t,o:c.o,h:c.h,l:c.l,c:c.c,v:c.v,V:c.b,i:tf,s:sym+"USDT"})}}catch(_){}}}
   else{
   if(okx)sock.onopen=()=>{try{sock.send(JSON.stringify({op:"subscribe",args:[{channel:"candle"+OKXB[tf],instId:sym+"-USDT-SWAP"}]}))}catch(_){}sock._l=Date.now();
@@ -1766,8 +1767,8 @@ function wsStart(){if(document.documentElement.classList.contains("split")){wsSt
     if(okx){if(m&&m.arg&&Array.isArray(m.data))for(const r of m.data){got=true;tick({t:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[6],i:tf,s:sym+"USDT"})}}
     else if(m&&m.k){got=true;tick(m.k)}}catch(_){}}}
   sock.onerror=()=>{try{sock.close()}catch(_){}};
-  sock.onclose=()=>{clearInterval(sock._p);if(sock!==ws)return;ws=null;liveState(false,"getrennt – verbinde neu …");if(!got)wsI++;clearTimeout(wsT);// lief die Verbindung schon: Kerzen neu holen (schließt die Lücke der Unterbrechung), sonst nur neu verbinden
-    wsT=setTimeout(()=>{if(document.visibilityState==="visible"){if(got)load(true);else wsStart()}},3000)}}
+  sock.onclose=()=>{clearInterval(sock._p);if(sock!==ws)return;ws=null;if(Date.now()-wsPollOk>15000)liveState(false,"getrennt – verbinde neu …");if(!got)wsI++;clearTimeout(wsT);// lief die Verbindung schon: Kerzen neu holen (schließt die Lücke der Unterbrechung), sonst nur neu verbinden
+    wsT=setTimeout(()=>{if(document.visibilityState==="visible"){if(got&&(!A||sock._c))load(true);else wsStart()}},3000)}}
 // Eigenes Intervall: Live-Kerze des Basis-Zeitrahmens in die zusammengesetzte Kerze einrechnen
 let CTFL=null;
 function ctfLive(q){const key=S.tf,c=CTF[key],a=S.kO,n=a.length;if(!c||!n)return null;const t=+q.t,b=ctfB(key,t),last=a[n-1];if(b<last.t)return null;
@@ -2791,7 +2792,7 @@ function bsVP(th){const c=xcfg("bsi"),R=BS.R;if(!c.vpOn||!R.M.vp||!L)return;cons
   const rzUp=()=>{if(rz){rz=null;LS("blcBodH",Math.round(box.getBoundingClientRect().height))}};rs.addEventListener("pointerup",rzUp);rs.addEventListener("pointercancel",rzUp)}
 </script>
 <script src="bps.js?v=10"></script>
-<script src="mcvd.js?v=2"></script>
+<script src="mcvd.js?v=3"></script>
 <script src="dw.js?v=10"></script>
 <script src="wl.js?v=22"></script>
 <script src="al.js?v=5"></script>

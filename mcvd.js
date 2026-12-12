@@ -34,7 +34,7 @@ async function hist(s,sym,k0){const now=Date.now();
   s.partial=true;return mx||now}
 // ---------- Live ----------
 const WS={
-  bin:s=>({url:(s.perp?"wss://fstream.binance.com/ws/":"wss://data-stream.binance.vision/ws/")+s.sym.toLowerCase()+"usdt@aggTrade",msg:m=>m.e==="aggTrade"?[{t:+m.T,u:(+m.p)*(+m.q)*(m.m?-1:1)}]:null}),
+  bin:s=>({url:(s.perp?"wss://fstream.binance.com/market/ws/":"wss://data-stream.binance.vision/ws/")+s.sym.toLowerCase()+"usdt@aggTrade",msg:m=>m.e==="aggTrade"?[{t:+m.T,u:(+m.p)*(+m.q)*(m.m?-1:1)}]:null}),
   byb:s=>({url:"wss://stream.bybit.com/v5/public/"+(s.perp?"linear":"spot"),sub:{op:"subscribe",args:["publicTrade."+s.sym+"USDT"]},ping:{op:"ping"},msg:m=>Array.isArray(m.data)&&/^publicTrade/.test(m.topic||"")?m.data.map(x=>({t:+x.T,u:(+x.p)*(+x.v)*(x.S==="Buy"?1:-1)})):null}),
   okx:s=>({url:"wss://ws.okx.com:8443/ws/v5/public",sub:{op:"subscribe",args:[{channel:"trades",instId:s.sym+"-USDT"+(s.perp?"-SWAP":"")}]},ping:"ping",msg:m=>m.arg&&m.arg.channel==="trades"&&Array.isArray(m.data)?m.data.map(x=>({t:+x.ts,u:(+x.px)*(+x.sz)*(s.perp?s.ct||0:1)*(x.side==="buy"?1:-1)})):null}),
   cb:s=>({url:"wss://ws-feed.exchange.coinbase.com",sub:{type:"subscribe",product_ids:[s.sym+"-USD"],channels:["matches"]},msg:m=>m.type==="match"||m.type==="last_match"?[{t:Date.parse(m.time),u:(+m.price)*(+m.size)*(m.side==="sell"?1:-1)}]:null})};

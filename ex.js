@@ -31,7 +31,7 @@ const binf={id:"binf",name:"Binance Futures",short:"Binance Fut.",perp:true,tfs:
   async kl(sym,tf,limit,end){const j=await gj(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}USDT&interval=${tf}&limit=${Math.min(1000,limit||1000)}${end?"&endTime="+end:""}`);
     return Array.isArray(j)?asc(j.map(r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5],b:+r[9]}))):[]},
   async tick(){const j=await gj("https://fapi.binance.com/fapi/v1/ticker/24hr");return(Array.isArray(j)?j:[]).filter(x=>/USDT$/.test(x.symbol)&&+x.closeTime>Date.now()-2*864e5).map(x=>{const s=x.symbol.slice(0,-4),p=+x.lastPrice,o=+x.openPrice;return{s,p,o,...chg(p,o),v:+x.quoteVolume||0,h:num(x.highPrice),l:num(x.lowPrice),g:grp(s)}})},
-  ws:{url:(sym,tf)=>`wss://fstream.binance.com/ws/${sym.toLowerCase()}usdt@kline_${tf}`,quiet:true,sub(){},ping(){},
+  ws:{url:(sym,tf)=>`wss://fstream.binance.com/market/ws/${sym.toLowerCase()}usdt@kline_${tf}`,quiet:true,sub(){},ping(){},
     msg(d){const m=JSON.parse(d),k=m&&m.k;return k?{t:+k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v,b:+k.V}:null}}};
 
 // ---------- Bitget (USDT-Futures) ----------

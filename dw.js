@@ -7,6 +7,8 @@ const TXT=["text","note","hint","kurs","pin","table","comment","sign","flag","em
 const HEX=/^#[0-9a-f]{6}$/i,NOCOL=["pos","measure","prange","drange","fcast","emoji","barpat"],NODASH=["pos","measure","prange","drange","text","vl","note","vpr","brush","plabel","aup","adn","hint","kurs","pin","table","comment","sign","flag","emoji","arrmk","fcast","avp"],AREA=["rect","ell","chan","tri","rrect","circ","arc"];
 // weitere gängige Level, die im Fenster zum Anhaken angeboten werden
 const FIBALL=[0,0.236,0.382,0.5,0.559,0.618,0.667,0.705,0.786,0.882,0.886,1,1.272,1.414,1.618,2,2.272,2.618,3.618,4.236];
+// Fib-Erweiterung: Level-Liste im Dialog (Häkchen = Standard aus CC.FIBX)
+const FIBXALL=[0,0.236,0.382,0.5,0.559,0.618,0.667,0.705,0.786,0.882,0.886,1,1.272,1.618,1.809,2,2.272,2.618,3.618,4.236];
 const VDEF={m:[1,59],h:[1,24],d:[1,366],w:[1,52],M:[1,12]},VNAM={m:"Minuten",h:"Stunden",d:"Tage",w:"Wochen",M:"Monate"};
 let cur=null,orig=null,tab="stil";
 // Fenster verschieben: an der Titelzeile ziehen; die Position bleibt, solange die Seite offen ist (Doppelklick auf den Titel = zurück in die Mitte)
@@ -32,7 +34,7 @@ const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?
 const pOut=p=>p==null?"":+(p*S.F).toPrecision(9),pIn=v=>{const n=num(v);return n==null?null:n/S.F};
 const tOut=t=>{const d=new Date(t-new Date(t).getTimezoneOffset()*6e4);return isFinite(d.getTime())?d.toISOString().slice(0,16):""},tIn=v=>{const t=new Date(v).getTime();return isFinite(t)?t:null};
 const fibDef=d=>d.type==="fibx"?CC.FIBX:CC.DFIB;
-function fibRows(d){if(d.lv&&d.lv.length)return d.lv;const def=fibDef(d),all=[...new Set(def.concat(d.type==="fib"?FIBALL:FIBALL.filter(v=>v>=0)))].sort((a,b)=>a-b);return all.map(v=>({v,on:def.includes(v)}))}
+function fibRows(d){if(d.lv&&d.lv.length)return d.lv;const def=fibDef(d),all=[...new Set(def.concat(d.type==="fib"?FIBALL:FIBXALL))].sort((a,b)=>a-b);return all.map(v=>({v,on:def.includes(v)}))}
 const row=(t,h)=>`<div class="rw"><span>${t}</span><div>${h}</div></div>`;
 const chk=(k,t,on)=>`<label class="ck"><input type="checkbox" data-k="${k}" ${on?"checked":""}> ${t}</label>`;
 const colIn=(k,v,def)=>`<input type="color" data-k="${k}" value="${HEX.test(v)?v:def}">`;

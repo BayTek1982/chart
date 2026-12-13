@@ -9,7 +9,7 @@ const PIV={"1m":5,"3m":5,"5m":5,"15m":10,"30m":5,"1h":7,"2h":10,"4h":14,"12h":12
 // ---------- Standard-Einstellungen ----------
 const DEF={
   pivot:{auto:true,len:10},
-  sk:{on:false,cLong:"#3ccf8a",cShort:"#ff6b5e",cZone:"#f0a33a",cEntry:"#f0a33a",cSL:"#ff6b5e",cTarget:"#5b9bff"},
+  sk:{on:false,st:"bwi",cLong:"#3ccf8a",cShort:"#ff6b5e",cZone:"#f0a33a",cEntry:"#f0a33a",cSL:"#ff6b5e",cTarget:"#5b9bff"},
   gz:{on:false,ab:"0",cZone:"#f0a33a",cTP:"#5b9bff",cLine:"#8d99ab"},
   fib:{on:false,levels:"0.5,0.559,0.618,0.667,0.786,0.886,1.272,1.618",zone:true,cLevel:"#e7ecf3",cGold:"#26c6da",cZone:"#ffeb3b",cExt1:"#ba68c8",cExt2:"#5b9bff"},
   dfib:{on:false,set:"sk",dir:"auto",lb:100,sm:5,lE:"0,0.5,0.618,0.786,0.882,1,1.618",lSK:"0,0.5,0.559,0.618,1,1.618",lKL:"0,0.236,0.382,0.5,0.618,0.786,1,1.272,1.618,2.618",lICT:"0,0.5,0.618,0.705,0.786,1,1.272,1.618",
@@ -358,7 +358,7 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
       if(f.lab&&arr[last]!=null){const y=Y(arr[last]);if(y>=mT-2&&y<=mB+2)lbls.push({y,col,n:(tp?"TP ":"")+fm(r),p:arr[last]})}})}
   // SK-System
   const sk=I.sk;
-  if(cfg.sk.on&&sk&&sk.dir){const P2=sk.P,ix=sk.idx,c=cfg.sk,dc=C(sk.dir===1?c.cLong:c.cShort),ec=C(c.cEntry),slc=C(c.cSL),tgc=C(c.cTarget);
+  if(cfg.sk.on&&cfg.sk.st==="alt"&&sk&&sk.dir){const P2=sk.P,ix=sk.idx,c=cfg.sk,dc=C(sk.dir===1?c.cLong:c.cShort),ec=C(c.cEntry),slc=C(c.cSL),tgc=C(c.cTarget);
     hl(P2.z,ix.z,dc,1.4,null,"SK 0");hl(P2.a,ix.a,th.grey,1.2,null,"A");hl(P2.b,ix.b,slc,1.2,[2,3],"B");
     if(sk.phase===1){[0.5,0.618,0.786].forEach(x=>hl(sk.lv[x],ix.b,th.grey,1,[3,3],`0→A ${nf(x*100,1)} %`))}
     else{const fr=sk.goal?ix.z:ix.b;hl(P2.c,ix.c,dc,1.2,null,"C");band(sk.lv[0.5],sk.lv[0.786],fr,ra(C(c.cZone),.16));
@@ -528,7 +528,7 @@ function summary(k,I,cfg,tf){const out=[],last=k.length-1,p=k[last].c;if(!I.pv)r
 
 // ---------- Zeichnungen (Werkzeuge) ----------
 const DFIB=[0,0.5,0.559,0.618,0.667,0.786,0.886,1];
-const FIBX=[0,0.618,1,1.272,1.618,2,2.618];
+const FIBX=[0,1.618,1.809,2,2.618];
 // Trendlinie: Enden nach „verlängern links/rechts“ (altes „verlängern“ = in Zeichenrichtung)
 function tlEnds(d,x1,y1,x2,y2,pw){let xa=x1,ya=y1,xb=x2,yb=y2;if(xb<xa){xa=x2;ya=y2;xb=x1;yb=y1}if(xb===xa)return[xa,ya,xb,yb];
   const sl=(yb-ya)/(xb-xa),old=d.ext&&d.extL==null&&d.extR==null,eR=d.extR||(old&&x2>x1),eL=d.extL||(old&&x2<x1);

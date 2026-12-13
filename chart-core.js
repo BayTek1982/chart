@@ -10,7 +10,7 @@ const PIV={"1m":5,"3m":5,"5m":5,"15m":10,"30m":5,"1h":7,"2h":10,"4h":14,"12h":12
 const DEF={
   pivot:{auto:true,len:10},
   sk:{on:false,st:"bwi",cLong:"#3ccf8a",cShort:"#ff6b5e",cZone:"#f0a33a",cEntry:"#f0a33a",cSL:"#ff6b5e",cTarget:"#5b9bff"},
-  gz:{on:false,ab:"0",cZone:"#f0a33a",cTP:"#5b9bff",cLine:"#8d99ab"},
+  gz:{on:false,ab:"0",show:"eigen",sLine:true,s0:true,s5:true,sZ:true,s1:true,sT1:true,sT2:true,cZone:"#f0a33a",cTP:"#5b9bff",cLine:"#8d99ab"},
   fib:{on:false,levels:"0.5,0.559,0.618,0.667,0.786,0.886,1.272,1.618",zone:true,cLevel:"#e7ecf3",cGold:"#26c6da",cZone:"#ffeb3b",cExt1:"#ba68c8",cExt2:"#5b9bff"},
   dfib:{on:false,set:"sk",dir:"auto",lb:100,sm:5,lE:"0,0.5,0.618,0.786,0.882,1,1.618",lSK:"0,0.5,0.559,0.618,1,1.618",lKL:"0,0.236,0.382,0.5,0.618,0.786,1,1.272,1.618,2.618",lICT:"0,0.5,0.618,0.705,0.786,1,1.272,1.618",
     zE:"0.618-0.786",zSK:"0.5-0.618",zKL:"0.618-0.786",zICT:"0.62-0.79",zone:true,cZone:"#ff9800",zop:10,tp:"line",dirCol:true,cLong:"#00c48c",cShort:"#ff1744",cOther:"#b0bec5",lab:true},
@@ -335,9 +335,14 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
 
   // Golden Zone
   const gz=I.gz;
-  if(cfg.gz.on&&gz&&gz.lv){const v=gz.lv,fr=cfg.gz.ab==="1"?gz.from:gz.Hi,dc=gz.dir===1?C(cfg.sk.cLong):C(cfg.sk.cShort),gc=C(cfg.gz.cZone),tc=C(cfg.gz.cTP),lc=C(cfg.gz.cLine);band(v.g1,v.g2,fr,ra(gc,.16));
-    hl(v.h,fr,lc,1,null,"GZ 0");hl(v.f5,fr,lc,1,[4,3],"GZ 0,5");hl(v.g1,fr,gc,1.3,null,"GZ 0,618");hl(v.g2,fr,gc,1.3,null,"GZ 0,786");
-    hl(v.l,fr,dc,1.5,null,"GZ 1,0");hl(v.tp1,fr,tc,1.3,null,"TP1");hl(v.tp2,fr,tc,1.1,[5,4],"TP2")}
+  if(cfg.gz.on&&gz&&gz.lv){const v=gz.lv,fr=cfg.gz.ab==="1"?gz.from:gz.Hi,dc=gz.dir===1?C(cfg.sk.cLong):C(cfg.sk.cShort),gc=C(cfg.gz.cZone),tc=C(cfg.gz.cTP),lc=C(cfg.gz.cLine);
+    // Anzeige: Vorauswahl oder eigene Häkchen je Linie
+    const g=cfg.gz,m=g.show||"eigen",on=k=>m==="alle"?true:m==="zone"?k==="sZ":m==="zonetp"?(k==="sZ"||k==="sT1"||k==="sT2"):g[k]!==false;
+    if(on("sZ")){band(v.g1,v.g2,fr,ra(gc,.16));hl(v.g1,fr,gc,1.3,null,"GZ 0,618");hl(v.g2,fr,gc,1.3,null,"GZ 0,786")}
+    if(on("s0"))hl(v.h,fr,lc,1,null,"GZ 0");if(on("s5"))hl(v.f5,fr,lc,1,[4,3],"GZ 0,5");
+    if(on("s1"))hl(v.l,fr,dc,1.5,null,"GZ 1,0");if(on("sT1"))hl(v.tp1,fr,tc,1.3,null,"TP1");if(on("sT2"))hl(v.tp2,fr,tc,1.1,[5,4],"TP2");
+    // gestrichelte Linie vom 1-Punkt zum 0-Punkt: zeigt, über welche Bewegung die Golden Zone gezogen ist
+    if(g.sLine!==false&&gz.Hi!=null&&gz.Li!=null){const xa=X(gz.Li),ya=Y(v.l),xb=X(gz.Hi),yb=Y(v.h);line(xa,ya,xb,yb,ra(gc,.85),1,[5,4]);ctx.save();ctx.font='700 10px "JetBrains Mono",monospace';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=gc;ctx.fillText("1",xa,ya+(ya>yb?11:-11));ctx.fillText("0",xb,yb+(yb>ya?11:-11));ctx.restore()}}
   // Fibonacci (Trend, wie BFT)
   if(cfg.fib.on&&gz&&gz.lv){const h=gz.lv.h,l=gz.lv.l,px=x=>h+x*(l-h),anchor=gz.dir===1?gz.Hi:gz.Hi;
     const lv=String(cfg.fib.levels).split(/[,; ]+/).map(Number).filter(x=>isFinite(x));

@@ -20,7 +20,7 @@ const DEF={
   vp:{on:false,range:"vis",rows:60,va:70,hist:true,cVA:"#64b5f6",cPOC:"#ba68c8"},
   liq:{on:false,n:5,cBull:"#2979ff",cBear:"#e91e63"},
   ob:{on:false,n:3,cBull:"#3ccf8a",cBear:"#ff6b5e",op:13},
-  lsob:{on:false,n:3,cBull:"#2979ff",cBear:"#e91e63",op:15},
+  lsob:{on:false,n:6,pv:5,tief:50,old:true,sig:true,cBull:"#2979ff",cBear:"#e91e63",op:15},
   fvg:{on:false,n:4,shrink:true,dir:"both",cBull:"#3ccf8a",cBear:"#ff6b5e",op:16},
   boxes:{mode:"short",n:20},
   ma1:{on:false,type:"EMA",len:21,col:"#ffeb3b"},
@@ -201,12 +201,31 @@ function orderBlocks(k,ev,n){const out=[];
     let ob=-1;for(let j=m;j>=Math.max(a,m-6);j--){if(e.d===1?k[j].c<k[j].o:k[j].c>k[j].o){ob=j;break}}if(ob<0)ob=m;
     out.push({t:e.d,i:ob,top:k[ob].h,bot:k[ob].l,conf:b})});
   return out.filter(o=>{for(let j=o.conf+1;j<k.length;j++)if(o.t===1?k[j].c<o.bot:k[j].c>o.top)return false;return true}).slice(-n)}
-function lsobs(k,sw,n){const out=[];
-  sw.forEach(s=>{let ob=-1;for(let j=s.i;j>=Math.max(0,s.i-2);j--){if(s.t===1?k[j].c<k[j].o:k[j].c>k[j].o){ob=j;break}}if(ob<0)ob=s.i;
-    const top=s.t===1?Math.max(k[ob].h,k[s.i].h):Math.max(k[ob].h,k[s.i].h),bot=Math.min(k[ob].l,k[s.i].l);
-    let conf=-1;for(let j=s.i+1;j<=Math.min(k.length-1,s.i+10);j++){if(s.t===1?k[j].c>top:k[j].c<bot){conf=j;break}}
-    if(conf>0)out.push({t:s.t,i:ob,top,bot,conf})});
-  return out.filter(o=>{for(let j=o.conf+1;j<k.length;j++)if(o.t===1?k[j].c<o.bot:k[j].c>o.top)return false;return true}).slice(-n)}
+// LSOB nach Anleitung (Liquidity Sweep Orderblock):
+// 1. Sweep: Kerze nimmt ein bestätigtes, noch nicht geholtes Swing-Hoch (Short) bzw. -Tief (Long) mit dem Docht – gleich hoch reicht nicht (Equal Highs)
+// 2. danach 2 entgegengesetzte Kerzen (Short: 2 rote, Long: 2 grüne), die nicht über das Sweep-Hoch hinausgehen
+// 3. Orderblock = ganze Sweep-Kerze (Hoch bis Tief), läuft nach rechts
+// 4. Preis kommt zurück: Docht rein und Schluss nicht zu tief drin = gültig (Signal), Zone endet.
+//    Ungültig: Schluss jenseits der Zone (nicht respektiert), Docht über die Zone (neuer Sweep), Schluss zu tief in der Zone.
+function lsobs(k,L,c){const n=k.length,pv=G.pivots(k,L),deep=Math.max(5,Math.min(100,+c.tief||50))/100,out=[];
+  const hs=[],ls=[];let hi=0,li=0;const PH=pv.ph.slice().sort((a,b)=>a.i-b.i),PL=pv.pl.slice().sort((a,b)=>a.i-b.i);
+  for(let i=1;i<n-2;i++){
+    while(hi<PH.length&&PH[hi].i+L<i)hs.push(PH[hi++]);while(li<PL.length&&PL[li].i+L<i)ls.push(PL[li++]);
+    const q=k[i];let sH=false,sL=false;
+    for(let j=hs.length-1;j>=0;j--)if(q.h>hs[j].p){sH=true;hs.splice(j,1)}
+    for(let j=ls.length-1;j>=0;j--)if(q.l<ls[j].p){sL=true;ls.splice(j,1)}
+    const a=k[i+1],b=k[i+2];
+    if(sH&&a.c<a.o&&b.c<b.o&&a.h<=q.h&&b.h<=q.h)out.push({t:-1,i,top:q.h,bot:q.l,conf:i+2});
+    if(sL&&a.c>a.o&&b.c>b.o&&a.l>=q.l&&b.l>=q.l)out.push({t:1,i,top:q.h,bot:q.l,conf:i+2})}
+  for(const o of out){const rg=o.top-o.bot;
+    for(let j=o.conf+1;j<n;j++){const q=k[j];
+      if(o.t===-1){if(q.h<o.bot)continue;
+        if(q.c>o.top){o.end=j;o.why="nicht respektiert";break}if(q.h>o.top){o.end=j;o.why="neuer Sweep";break}
+        if(q.c>o.bot+deep*rg){o.end=j;o.why="zu tief rein";break}o.end=j;o.sig=j;break}
+      else{if(q.l>o.top)continue;
+        if(q.c<o.bot){o.end=j;o.why="nicht respektiert";break}if(q.l<o.bot){o.end=j;o.why="neuer Sweep";break}
+        if(q.c<o.top-deep*rg){o.end=j;o.why="zu tief rein";break}o.end=j;o.sig=j;break}}}
+  return(c.old===false?out.filter(o=>o.end==null||o.sig!=null):out).slice(-Math.max(1,+c.n||6))}
 function compute(k,cfg,tf,ext){const L=cfg.pivot.auto?(PIV[tf]||10):Math.max(2,+cfg.pivot.len||10),c=k.map(x=>x.c),I={L,n:k.length};
   if(k.length<2*L+10)return I;
   const pv=G.pivots(k,L);I.pv=pv;I.atr=atr(k);
@@ -225,7 +244,7 @@ function compute(k,cfg,tf,ext){const L=cfg.pivot.auto?(PIV[tf]||10):Math.max(2,+
   if(cfg.fvg.on)I.fvg=fvgs(k,Math.max(1,+cfg.fvg.n||4),I.atr,cfg.fvg.shrink!==false,cfg.fvg.dir);
   if(cfg.rsic.on)I.rsic=rsi(c,Math.max(2,+cfg.rsic.len||14));
   if(cfg.ob.on)I.ob=orderBlocks(k,I.ms.ev,Math.max(1,+cfg.ob.n||3));
-  if(cfg.lsob.on)I.lsob=lsobs(k,sweeps(k,pv,999),Math.max(1,+cfg.lsob.n||3));
+  if(cfg.lsob.on)I.lsob=lsobs(k,+cfg.lsob.pv>0?Math.max(2,+cfg.lsob.pv):L,cfg.lsob);
   if(ext){if(cfg.risk.on&&ext.risk)Object.assign(I,{risk:ext.risk,riskTab:ext.riskTab,riskNow:ext.riskNow});if(cfg.heat.on&&ext.heat)Object.assign(I,{heat:ext.heat,heatTh:ext.heatTh,heatAvg:ext.heatAvg,heatNow:ext.heatNow})}
   if(cfg.vp.on&&cfg.vp.range!=="vis"){const n=+cfg.vp.range||200;I.vpFix=vprofile(k,k.length-n,k.length-1,+cfg.vp.rows||60,+cfg.vp.va||70)}
   return I}
@@ -312,7 +331,11 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
     [...above,...below,...inside].forEach(z=>box({i:z.i,top:z.hi,bot:z.lo},ra(cfg.sr.col,(+cfg.sr.op||14)/100),null,`S/R ×${z.n}`))}
   const bc=(o,c,t)=>C(t===1?c.cBull:c.cBear),op=c=>(+c.op||15)/100;
   if(cfg.ob.on&&I.ob)I.ob.forEach(o=>box(o,ra(bc(o,cfg.ob,o.t),op(cfg.ob)),ra(bc(o,cfg.ob,o.t),.8),o.t===1?"OB ▲":"OB ▼"));
-  if(cfg.lsob.on&&I.lsob)I.lsob.forEach(o=>box(o,ra(bc(o,cfg.lsob,o.t),op(cfg.lsob)),bc(o,cfg.lsob,o.t),o.t===1?"LSOB ▲":"LSOB ▼"));
+  if(cfg.lsob.on&&I.lsob)I.lsob.forEach(o=>{const col=bc(o,cfg.lsob,o.t),x1=Math.max(0,X(o.i)-cw/2),x2=o.end!=null?Math.min(pw,X(o.end)+cw/2):endX(o.i);if(x2<=x1)return;
+    const y1=Y(o.top),y2=Y(o.bot),dead=o.end!=null&&o.sig==null;ctx.fillStyle=ra(col,op(cfg.lsob)*(dead?.5:1));ctx.fillRect(x1,y1,x2-x1,Math.max(1,y2-y1));
+    ctx.strokeStyle=ra(col,dead?.45:.9);ctx.lineWidth=1;ctx.setLineDash(dead?[4,3]:[]);ctx.strokeRect(x1+0.5,y1+0.5,x2-x1-1,Math.max(1,y2-y1));ctx.setLineDash([]);
+    font(9,1);const lab="LSOB"+(dead?" ✕ "+o.why:""),w=ctx.measureText(lab).width+8,ly=o.t===1?y2+2:y1-15;ctx.fillStyle=ra(col,.85);ctx.fillRect(x1,ly,w,13);ctx.fillStyle="#fff";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText(lab,x1+4,ly+7);
+    if(cfg.lsob.sig!==false&&o.sig!=null&&o.sig>=i0&&o.sig<=i1){const x=X(o.sig),q=k[o.sig],y=o.t===1?Y(q.l)+12:Y(q.h)-12;ctx.fillStyle=o.t===1?"#26a69a":"#ef5350";ctx.beginPath();if(o.t===1){ctx.moveTo(x,y-6);ctx.lineTo(x-6,y+5);ctx.lineTo(x+6,y+5)}else{ctx.moveTo(x,y+6);ctx.lineTo(x-6,y-5);ctx.lineTo(x+6,y-5)}ctx.closePath();ctx.fill()}});
   if(cfg.fvg.on&&I.fvg)I.fvg.forEach(f=>{const fc=bc(f,cfg.fvg,f.t);box(f,ra(fc,op(cfg.fvg)),null,`FVG ${f.t===1?"▲":"▼"}${f.fill>0?" "+f.fill+" %":""}`);
     const x1=Math.max(0,X(f.i)),x2=endX(f.i);if(x2>x1){const ym=Y((f.top+f.bot)/2);line(x1,ym,x2,ym,ra(fc,.6),1,[2,3])}});
 
@@ -524,7 +547,7 @@ function summary(k,I,cfg,tf){const out=[],last=k.length-1,p=k[last].c;if(!I.pv)r
     out.push({t:"S/R-Zonen",v:`${b?`Unterstützung ${fmt(b.lo)}–${fmt(b.hi)}`:"keine Unterstützung"} · ${a?`Widerstand ${fmt(a.lo)}–${fmt(a.hi)}`:"kein Widerstand"}`})}
   const near=(arr,name)=>{if(!arr||!arr.length)return;const b=arr.filter(o=>o.t===1).sort((x,y)=>y.top-x.top)[0],s2=arr.filter(o=>o.t===-1).sort((x,y)=>x.bot-y.bot)[0];
     out.push({t:name,v:`${b?`bullisch ${fmt(b.bot)}–${fmt(b.top)}`:"kein bullischer"} · ${s2?`bärisch ${fmt(s2.bot)}–${fmt(s2.top)}`:"kein bärischer"}`})};
-  near(I.ob,"Orderblöcke");near(I.lsob,"LSOB");
+  near(I.ob,"Orderblöcke");near(I.lsob&&I.lsob.filter(o=>o.end==null),"LSOB");
   if(I.risk){const r=I.riskNow!=null?I.riskNow:I.risk[last];if(r!=null)out.push({t:"Risiko",v:`${nf(r,3)} · ${r<.2?"sehr niedrig – historisch günstig":r<.4?"niedrig":r<.6?"mittel":r<.8?"hoch":"sehr hoch – historisch teuer"}`,c:r<.4?"up":r>=.6?"down":""})}
   if(I.heat){const h=I.heatNow!=null?I.heatNow:I.heat[last];if(h!=null)out.push({t:"Hitze",v:`${nf(h,2)} · ${heatTxt(h,I.heatTh)}`,s:I.heatAvg?`20-Wochen-Schnitt ${fmt(I.heatAvg)}`:""})}
   if(I.liq&&I.liq.length){const s=I.liq[I.liq.length-1];out.push({t:"Liquidität",v:`${s.t===1?"Tief":"Hoch"} bei ${fmt(s.lvl)} abgeholt vor ${last-s.i} Kerzen`,c:s.t===1?"up":"down"})}

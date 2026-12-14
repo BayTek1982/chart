@@ -20,7 +20,7 @@ const DEF={
   vp:{on:false,range:"vis",rows:60,va:70,hist:true,cVA:"#64b5f6",cPOC:"#ba68c8"},
   liq:{on:false,n:5,cBull:"#2979ff",cBear:"#e91e63"},
   ob:{on:false,n:3,cBull:"#3ccf8a",cBear:"#ff6b5e",op:13},
-  lsob:{on:false,n:6,pv:5,tief:50,old:true,sig:true,cBull:"#2979ff",cBear:"#e91e63",op:15},
+  lsob:{on:false,n:10,pv:5,tief:50,dead:false,sig:true,cBull:"#2979ff",cBear:"#e91e63",op:15},
   fvg:{on:false,n:4,shrink:true,dir:"both",cBull:"#3ccf8a",cBear:"#ff6b5e",op:16},
   boxes:{mode:"short",n:20},
   ma1:{on:false,type:"EMA",len:21,col:"#ffeb3b"},
@@ -202,18 +202,18 @@ function orderBlocks(k,ev,n){const out=[];
     out.push({t:e.d,i:ob,top:k[ob].h,bot:k[ob].l,conf:b})});
   return out.filter(o=>{for(let j=o.conf+1;j<k.length;j++)if(o.t===1?k[j].c<o.bot:k[j].c>o.top)return false;return true}).slice(-n)}
 // LSOB nach Anleitung (Liquidity Sweep Orderblock):
-// 1. Sweep: Kerze nimmt ein bestätigtes, noch nicht geholtes Swing-Hoch (Short) bzw. -Tief (Long) mit dem Docht – gleich hoch reicht nicht (Equal Highs)
+// 1. Sweep: Kerze geht mit dem Docht über das letzte bestätigte Swing-Hoch (Short) bzw. unter das letzte Swing-Tief (Long) – gleich hoch reicht nicht (Equal Highs)
 // 2. danach 2 entgegengesetzte Kerzen (Short: 2 rote, Long: 2 grüne), die nicht über das Sweep-Hoch hinausgehen
 // 3. Orderblock = ganze Sweep-Kerze (Hoch bis Tief), läuft nach rechts
-// 4. Preis kommt zurück: Docht rein und Schluss nicht zu tief drin = gültig (Signal), Zone endet.
-//    Ungültig: Schluss jenseits der Zone (nicht respektiert), Docht über die Zone (neuer Sweep), Schluss zu tief in der Zone.
+// 4. Preis kommt zurück: Docht rein und Schluss nicht zu tief drin = gültig (Signal bei der ersten Ablehnung), Zone bleibt bestehen.
+//    Ungültig (Zone verschwindet wie bei TradingView): Schluss jenseits der Zone, Docht über die Zone (neuer Sweep), Schluss zu tief in der Zone.
 function lsobs(k,L,c){const n=k.length,pv=G.pivots(k,L),deep=Math.max(5,Math.min(100,+c.tief||50))/100,out=[];
-  const hs=[],ls=[];let hi=0,li=0;const PH=pv.ph.slice().sort((a,b)=>a.i-b.i),PL=pv.pl.slice().sort((a,b)=>a.i-b.i);
+  // mH/mL: höchstes Hoch bzw. tiefstes Tief seit dem letzten Swing-Punkt – nur eine Kerze, die darüber hinausgeht, holt noch Liquidität ab
+  let hi=0,li=0,lH=null,lL=null,mH=-Infinity,mL=Infinity;const PH=pv.ph.slice().sort((a,b)=>a.i-b.i),PL=pv.pl.slice().sort((a,b)=>a.i-b.i);
   for(let i=1;i<n-2;i++){
-    while(hi<PH.length&&PH[hi].i+L<i)hs.push(PH[hi++]);while(li<PL.length&&PL[li].i+L<i)ls.push(PL[li++]);
-    const q=k[i];let sH=false,sL=false;
-    for(let j=hs.length-1;j>=0;j--)if(q.h>hs[j].p){sH=true;hs.splice(j,1)}
-    for(let j=ls.length-1;j>=0;j--)if(q.l<ls[j].p){sL=true;ls.splice(j,1)}
+    while(hi<PH.length&&PH[hi].i+L<i){const p=PH[hi++];lH=p.p;mH=-Infinity;for(let j=p.i+1;j<i;j++)mH=Math.max(mH,k[j].h)}
+    while(li<PL.length&&PL[li].i+L<i){const p=PL[li++];lL=p.p;mL=Infinity;for(let j=p.i+1;j<i;j++)mL=Math.min(mL,k[j].l)}
+    const q=k[i],sH=lH!=null&&q.h>Math.max(lH,mH),sL=lL!=null&&q.l<Math.min(lL,mL);mH=Math.max(mH,q.h);mL=Math.min(mL,q.l);
     const a=k[i+1],b=k[i+2];
     if(sH&&a.c<a.o&&b.c<b.o&&a.h<=q.h&&b.h<=q.h)out.push({t:-1,i,top:q.h,bot:q.l,conf:i+2});
     if(sL&&a.c>a.o&&b.c>b.o&&a.l>=q.l&&b.l>=q.l)out.push({t:1,i,top:q.h,bot:q.l,conf:i+2})}
@@ -221,11 +221,12 @@ function lsobs(k,L,c){const n=k.length,pv=G.pivots(k,L),deep=Math.max(5,Math.min
     for(let j=o.conf+1;j<n;j++){const q=k[j];
       if(o.t===-1){if(q.h<o.bot)continue;
         if(q.c>o.top){o.end=j;o.why="nicht respektiert";break}if(q.h>o.top){o.end=j;o.why="neuer Sweep";break}
-        if(q.c>o.bot+deep*rg){o.end=j;o.why="zu tief rein";break}o.end=j;o.sig=j;break}
+        if(q.c>o.bot+deep*rg){o.end=j;o.why="zu tief rein";break}if(o.sig==null)o.sig=j}
       else{if(q.l>o.top)continue;
         if(q.c<o.bot){o.end=j;o.why="nicht respektiert";break}if(q.l<o.bot){o.end=j;o.why="neuer Sweep";break}
-        if(q.c<o.top-deep*rg){o.end=j;o.why="zu tief rein";break}o.end=j;o.sig=j;break}}}
-  return(c.old===false?out.filter(o=>o.end==null||o.sig!=null):out).slice(-Math.max(1,+c.n||6))}
+        if(q.c<o.top-deep*rg){o.end=j;o.why="zu tief rein";break}if(o.sig==null)o.sig=j}}}
+  const N=Math.max(1,+c.n||10),act=out.filter(o=>o.end==null).slice(-N);
+  return c.dead?out.filter(o=>o.end!=null).slice(-N).concat(act).sort((a,b)=>a.i-b.i):act}
 function compute(k,cfg,tf,ext){const L=cfg.pivot.auto?(PIV[tf]||10):Math.max(2,+cfg.pivot.len||10),c=k.map(x=>x.c),I={L,n:k.length};
   if(k.length<2*L+10)return I;
   const pv=G.pivots(k,L);I.pv=pv;I.atr=atr(k);
@@ -332,7 +333,7 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
   const bc=(o,c,t)=>C(t===1?c.cBull:c.cBear),op=c=>(+c.op||15)/100;
   if(cfg.ob.on&&I.ob)I.ob.forEach(o=>box(o,ra(bc(o,cfg.ob,o.t),op(cfg.ob)),ra(bc(o,cfg.ob,o.t),.8),o.t===1?"OB ▲":"OB ▼"));
   if(cfg.lsob.on&&I.lsob)I.lsob.forEach(o=>{const col=bc(o,cfg.lsob,o.t),x1=Math.max(0,X(o.i)-cw/2),x2=o.end!=null?Math.min(pw,X(o.end)+cw/2):endX(o.i);if(x2<=x1)return;
-    const y1=Y(o.top),y2=Y(o.bot),dead=o.end!=null&&o.sig==null;ctx.fillStyle=ra(col,op(cfg.lsob)*(dead?.5:1));ctx.fillRect(x1,y1,x2-x1,Math.max(1,y2-y1));
+    const y1=Y(o.top),y2=Y(o.bot),dead=o.end!=null;ctx.fillStyle=ra(col,op(cfg.lsob)*(dead?.5:1));ctx.fillRect(x1,y1,x2-x1,Math.max(1,y2-y1));
     ctx.strokeStyle=ra(col,dead?.45:.9);ctx.lineWidth=1;ctx.setLineDash(dead?[4,3]:[]);ctx.strokeRect(x1+0.5,y1+0.5,x2-x1-1,Math.max(1,y2-y1));ctx.setLineDash([]);
     font(9,1);const lab="LSOB"+(dead?" ✕ "+o.why:""),w=ctx.measureText(lab).width+8,ly=o.t===1?y2+2:y1-15;ctx.fillStyle=ra(col,.85);ctx.fillRect(x1,ly,w,13);ctx.fillStyle="#fff";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText(lab,x1+4,ly+7);
     if(cfg.lsob.sig!==false&&o.sig!=null&&o.sig>=i0&&o.sig<=i1){const x=X(o.sig),q=k[o.sig],y=o.t===1?Y(q.l)+12:Y(q.h)-12;ctx.fillStyle=o.t===1?"#26a69a":"#ef5350";ctx.beginPath();if(o.t===1){ctx.moveTo(x,y-6);ctx.lineTo(x-6,y+5);ctx.lineTo(x+6,y+5)}else{ctx.moveTo(x,y+6);ctx.lineTo(x-6,y-5);ctx.lineTo(x+6,y-5)}ctx.closePath();ctx.fill()}});

@@ -436,7 +436,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=3"></script>
-<script src="chart-core.js?v=59"></script>
+<script src="chart-core.js?v=60"></script>
 <script src="tools2.js?v=1"></script>
 <script>
 "use strict";
@@ -1374,8 +1374,8 @@ const SCHEMA=[
    i:"Lücke zwischen dem Docht von Kerze 1 und Kerze 3 nach einer starken Bewegung (ICT). Der Kurs kommt oft zurück, um sie zu füllen. Die Prozentzahl zeigt, wie viel schon gefüllt ist; die gestrichelte Linie ist die Mitte (50 %). Ganz gefüllte FVGs verschwinden."},
   {k:"ob",t:"Orderblöcke (OB)",d:"letzte Gegenkerze vor BOS/CHoCH, bis zum Bruch",p:[{k:"n",t:"Anzahl",type:"num",min:1,max:10},COL("cBull","bullisch"),COL("cBear","bärisch"),OP],
    i:"Die letzte Gegenkerze vor einer Bewegung, die die Struktur bricht. Dort haben große Marktteilnehmer oft Orders platziert. Kommt der Kurs zurück in einen bullischen OB, ist eine Reaktion nach oben möglich. Ein Schlusskurs durch die Box macht ihn ungültig."},
-  {k:"lsob",t:"LSOB",d:"Orderblock am Liquiditäts-Sweep",p:[{k:"n",t:"Anzahl",type:"num",min:1,max:20},{k:"pv",t:"Swing-Länge für Hochs/Tiefs (0 = Pivot-Länge)",type:"num",min:0,max:50},{k:"tief",t:"Ungültig, wenn Schluss tiefer als … % in der Zone",type:"num",min:5,max:100},{k:"old",t:"Ungültige Zonen zeigen (gestrichelt)",type:"chk"},{k:"sig",t:"Signal-Dreieck bei Ablehnung der Zone",type:"chk"},COL("cBull","bullisch"),COL("cBear","bärisch"),OP],
-   i:"Nach deiner LSOB-Anleitung: 1. Eine Kerze holt ein altes Swing-Hoch (Short) bzw. -Tief (Long) mit dem Docht ab – gleich hoch zählt nicht. 2. Danach folgen 2 entgegengesetzte Kerzen. 3. Der Orderblock ist die ganze Sweep-Kerze (Hoch bis Tief). 4. Kommt der Preis zurück und die Kerze lehnt die Zone ab (Docht rein, Schluss nicht zu tief drin), gibt es ein Signal-Dreieck. Ungültig: Schluss über/unter der Zone, Docht durch die Zone (neuer Sweep) oder Schluss zu tief in der Zone."},
+  {k:"lsob",t:"LSOB",d:"Orderblock am Liquiditäts-Sweep",p:[{k:"n",t:"Anzahl (gültige Zonen)",type:"num",min:1,max:30},{k:"pv",t:"Swing-Länge für Hochs/Tiefs (0 = Pivot-Länge)",type:"num",min:0,max:50},{k:"tief",t:"Ungültig, wenn Schluss tiefer als … % in der Zone",type:"num",min:5,max:100},{k:"dead",t:"Ungültige Zonen trotzdem zeigen (gestrichelt)",type:"chk"},{k:"sig",t:"Signal-Dreieck bei Ablehnung der Zone",type:"chk"},COL("cBull","bullisch"),COL("cBear","bärisch"),OP],
+   i:"Nach deiner LSOB-Anleitung: 1. Eine Kerze holt ein altes Swing-Hoch (Short) bzw. -Tief (Long) mit dem Docht ab – gleich hoch zählt nicht. 2. Danach folgen 2 entgegengesetzte Kerzen. 3. Der Orderblock ist die ganze Sweep-Kerze (Hoch bis Tief). 4. Kommt der Preis zurück und die Kerze lehnt die Zone ab (Docht rein, Schluss nicht zu tief drin), gibt es ein Signal-Dreieck, die Zone bleibt bestehen. Ungültig – die Zone verschwindet wie bei TradingView: Schluss über/unter der Zone, Docht durch die Zone (neuer Sweep) oder Schluss zu tief in der Zone."},
   {k:"boxes",t:"Box-Länge",d:"für OB, LSOB, FVG und S/R-Zonen",always:1,p:[{k:"mode",t:"Länge",type:"sel",o:[["short","kurz (bis zur letzten Kerze)"],["fix","feste Anzahl Kerzen"],["edge","bis zum Rand"]]},{k:"n",t:"Kerzen (bei fest)",type:"num",min:3,max:300}],
    i:"Wie weit die Boxen nach rechts reichen: kurz endet direkt nach der letzten Kerze, fest = Anzahl Kerzen ab Entstehung, bis zum Rand = über den ganzen Chart."}]},
  {g:"Im Chart",items:[

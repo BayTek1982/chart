@@ -680,7 +680,9 @@ function drawDrawings(ctx,L,k,tf,list,sel,th){if(!L||!list||!list.length)return;
       case"text":{const fs=+d.fs||13,t=d.text||"Text",x=X(p[0].t),y=Y(p[0].p);ctx.font=`700 ${fs}px Archivo,system-ui,sans-serif`;ctx.textAlign="left";ctx.textBaseline="middle";
         if(d.bg){const tw=ctx.measureText(t).width;ctx.fillStyle=th.bg;ctx.globalAlpha=.85;ctx.fillRect(x-5,y-fs/2-4,tw+10,fs+8);ctx.globalAlpha=1}ctx.fillStyle=c;ctx.fillText(t,x,y);break}
       case"fib":{if(p.length<2)break;const eL=d.fext==="l"||d.fext==="b",eR=d.fext==="r"||d.fext==="b",x0=X(p[1].t),xL=X(k[k.length-1].t),lv0=d.live!=null,xa=eL?0:lv0?Math.min(x0,xL):Math.min(X(p[0].t),X(p[1].t)),xb=eR?pw:lv0?Math.max(x0,xL)+40:Math.max(X(p[0].t),X(p[1].t))+40,lv=x=>p[1].p+(p[0].p-p[1].p)*x,LV=fibLv(d,DFIB);
-        if(LV.some(l=>l.v===0.618)&&LV.some(l=>l.v===0.667)){ctx.fillStyle=ra(c,.13);const za=Y(lv(0.618)),zb=Y(lv(0.667));ctx.fillRect(xa,Math.min(za,zb),xb-xa,Math.abs(zb-za))}
+        // Golden Zone: Standard 61,8–66,7 %, wählbar 66,7–78,6 % (d.fgz="b") oder keine Fläche (d.fgz="0")
+        const gA=d.fgz==="b"?0.667:0.618,gB=d.fgz==="b"?0.786:0.667;
+        if(d.fgz!=="0"&&LV.some(l=>l.v===gA)&&LV.some(l=>l.v===gB)){ctx.fillStyle=ra(c,.13);const za=Y(lv(gA)),zb=Y(lv(gB));ctx.fillRect(xa,Math.min(za,zb),xb-xa,Math.abs(zb-za))}
         if(d.ftl!==false)ln(X(p[0].t),Y(p[0].p),X(p[1].t),Y(p[1].p),ra(c,.5),1,[3,3]);
         LV.forEach(l=>{const x=l.v,y=Y(lv(x)),cc=l.c||(x===0||x===1?th.txt:c),t=`${nf(x*100,1).replace(",0","")} %`+(d.fpx!==false?` (${fmt(lv(x))})`:"");ln(xa,y,xb,y,cc,1,ds);if(eR)tx(t,pw-6,y-8,cc,"right");else tx(t,xb+4,y,cc)});break}
       case"pos":{const x1=X(p[0].t),x2=X(d.t2),xa=Math.min(x1,x2),xw=Math.abs(x2-x1),e=p[0].p,ye=Y(e),yt=Y(d.tp),ys=Y(d.sl),lg=d.tp>e;

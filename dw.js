@@ -18,7 +18,7 @@ const el=()=>document.getElementById("dwDlg"),E=s=>esc(s);
 const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 // benannte Vorlagen je Werkzeug
 let TN=(()=>{const o={},a=ld("blcDwTN");if(a&&typeof a==="object")for(const t of Object.keys(a)){if(!/^[a-z0-9]{1,10}$/.test(t)||!a[t]||typeof a[t]!=="object")continue;o[t]={};for(const n of Object.keys(a[t]).slice(0,20))o[t][String(n).replace(/[<>"'`&]/g,"").slice(0,30)]=dwStyle(a[t][n])}return o})();
-const STYLEKEYS=["col","fill","cTp","cSl","w","ds","extL","extR","lbl","bg","nolab","fpx","ftl","fext","fop","amt","lev","fs","vr","vva","lv","vis","lite"];
+const STYLEKEYS=["col","fill","cTp","cSl","w","ds","extL","extR","lbl","bg","nolab","fpx","ftl","fext","fgz","fop","amt","lev","fs","vr","vva","lv","vis","lite"];
 const styleOf=d=>JSON.parse(JSON.stringify(dwStyle(d)));
 function applyStyle(d,st){STYLEKEYS.forEach(k=>delete d[k]);delete d.ext;Object.assign(d,JSON.parse(JSON.stringify(st)));if(!HEX.test(d.col))d.col="#f0a33a";if(!d.w)d.w=2}
 
@@ -48,7 +48,8 @@ function tabStil(d){const t=d.type;let h="";
   if(AREA.includes(t))h+=row("Füllung",`<div class="two">${colIn("fill",d.fill,d.col||"#5b9bff")}<input type="number" data-k="fop" min="0" max="100" step="1" value="${d.fop!=null?d.fop:(t==="rect"||t==="tri"?15:t==="ell"?13:8)}" title="Deckkraft in %"></div>`)+`<div class="hint">Deckkraft der Füllung in Prozent (0 = durchsichtig).</div>`;
   if(t==="fib"||t==="fibx"){h+=row("Trendlinie",chk("ftl","gestrichelte Verbindung zeigen",d.ftl!==false))
     +row("Verlängern",`<select data-k="fext"><option value="">Nicht erweitern</option><option value="l" ${d.fext==="l"?"selected":""}>Nach links</option><option value="r" ${d.fext==="r"?"selected":""}>Nach rechts</option><option value="b" ${d.fext==="b"?"selected":""}>Beide Seiten</option></select>`)
-    +row("Preise",chk("fpx","Preis hinter dem Level zeigen",d.fpx!==false));
+    +row("Preise",chk("fpx","Preis hinter dem Level zeigen",d.fpx!==false))
+    +(t==="fib"?row("Golden Zone",`<select data-k="fgz"><option value="">61,8 – 66,7 %</option><option value="b" ${d.fgz==="b"?"selected":""}>66,7 – 78,6 %</option><option value="0" ${d.fgz==="0"?"selected":""}>keine Fläche</option></select>`):"");
     h+=`<div class="hint">Level: Häkchen = sichtbar · Wert als Zahl (0,618 = 61,8 %) · Farbe je Level (ohne eigene Farbe gilt die Linienfarbe)</div><div class="lvg">${fibRows(d).map((l,i)=>`<div class="lvr${l.on===false?" off":""}"><input type="checkbox" data-lv="${i}" data-f="on" ${l.on!==false?"checked":""}><input type="number" step="any" data-lv="${i}" data-f="v" value="${l.v}"><input type="color" data-lv="${i}" data-f="c" value="${HEX.test(l.c)?l.c:(HEX.test(d.col)?d.col:"#26c6da")}"></div>`).join("")}</div>
       <div class="two"><button type="button" class="btn ghost" data-a="lvAdd">＋ Level</button><button type="button" class="btn ghost" data-a="lvStd">↺ Standard-Level</button></div>`}
   if(t==="pos"){h+=row("Farbe Ziel / Stop",`<div class="two">${colIn("cTp",d.cTp,"#3ccf8a")}${colIn("cSl",d.cSl,"#ff6b5e")}</div>`)
@@ -109,6 +110,7 @@ function onInput(e){const t=e.target,d=cur;if(!d)return;const ds=t.dataset;
     else if(k==="crvIn"){if(t.value==="")delete d.crvIn;else d.crvIn=false}
     else if(k==="crvX"){if(t.value==="l")delete d.crvX;else d.crvX=t.value}
     else if(k==="fext"){if(t.value)d.fext=t.value;else delete d.fext}
+    else if(k==="fgz"){if(t.value)d.fgz=t.value;else delete d.fgz}
     return upd(true)}
   if(ds.lv!=null){if(!d.lv||!d.lv.length)d.lv=fibRows(d).map(l=>({...l}));const l=d.lv[+ds.lv];if(!l)return;
     if(ds.f==="on"){l.on=t.checked;t.closest(".lvr").classList.toggle("off",!l.on)}else if(ds.f==="v"){const n=num(t.value);if(n!=null&&n>=-20&&n<=50)l.v=n}else if(ds.f==="c"&&HEX.test(t.value))l.c=t.value;

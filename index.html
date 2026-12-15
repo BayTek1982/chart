@@ -68,7 +68,8 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 .ov .t a.tvl:hover{color:var(--gold);border-color:var(--gold)}
 .tools{position:absolute;left:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:3px;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:4px;opacity:.92}
 .tools button{width:30px;height:28px;border:0;border-radius:6px;background:none;color:var(--fg);cursor:pointer;font:700 .8rem var(--f-num);display:grid;place-items:center}
-.tools button:hover{background:var(--chip)}.tools button.on{background:var(--gold);color:var(--accent-ink)}.tools hr{border:0;border-top:1px solid var(--line);margin:2px 0}
+.tools button:hover{background:var(--chip)}
+.tico{width:20px;height:20px;display:block;pointer-events:none}.tools button{position:relative}.tools button .magN{position:absolute;right:2px;bottom:0}.ti i .tico{width:22px;height:22px;margin:auto}.tools button.on{background:var(--gold);color:var(--accent-ink)}.tools hr{border:0;border-top:1px solid var(--line);margin:2px 0}
 .ebar{position:absolute;top:8px;right:84px;z-index:7;display:flex;flex-wrap:wrap;max-width:calc(100% - 92px);box-sizing:border-box;gap:6px 8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:5px 9px;font-size:.78rem;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .ebar input[type=color]{width:30px;height:24px;border:0;background:none;padding:0}.ebar select,.ebar button{font:600 .76rem var(--f-body);background:var(--chip);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 7px;cursor:pointer}
 .curseg button{padding:7px 10px}
@@ -1060,6 +1061,74 @@ function demoLoop(){if(DEMO.raf)return;const step=()=>{const c=demoCv(),r=cv.get
       x.beginPath();x.moveTo(s[i-1].x,s[i-1].y);x.lineTo(s[i].x,s[i].y);x.stroke()}});
   x.shadowBlur=0;
   if(DEMO.st.length||DEMO.on)DEMO.raf=requestAnimationFrame(step);else DEMO.raf=0};DEMO.raf=requestAnimationFrame(step)}
+// ---------- Werkzeug-Icons: einheitliche Linien-Symbole (24×24, Strichstärke 1,7, Farbe = Schriftfarbe) ----------
+// d = Punkt (Ankerpunkt), Füllflächen mit f(…), sonst nur Linien. Werkzeuge ohne eigenes Icon behalten ihr Zeichen.
+const TICON=(()=>{const d=(x,y,r=1.9)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`,p=(s,ex="")=>`<path d="${s}"${ex}/>`,
+  f=(s,c,o=.35)=>`<path d="${s}" fill="${c}" fill-opacity="${o}" stroke="none"/>`,ds=' stroke-dasharray="2 2.4"',th=' stroke-width="1.2"';
+  const fibL=`${p("M3 5h18M3 9.5h18M3 14.5h18M3 19h18",th)}`;
+  return{
+  sel:p("M12 2.5v19M2.5 12h19M12 2.5 9.5 5M12 2.5 14.5 5M12 21.5 9.5 19M12 21.5 14.5 19M2.5 12 5 9.5M2.5 12 5 14.5M21.5 12 19 9.5M21.5 12 19 14.5"),
+  demo:p("M5 3.5 18.5 10l-5.6 1.9-2.2 5.6z",' fill="currentColor" fill-opacity=".25"')+p("M15 15.5l4 4"),
+  tl:p("M5.5 18.5 18.5 5.5")+d(5.5,18.5)+d(18.5,5.5),
+  xline:p("M2 22 22 2")+d(8.5,15.5)+d(15.5,8.5),
+  ray:p("M5.5 12H21M18 9l3 3-3 3")+d(5.5,12),
+  ray2:p("M5.5 18.5 20 4M14.5 4H20v5.5")+d(5.5,18.5),
+  hl:p("M2 12h20")+d(12,12),
+  vl:p("M12 2v20")+d(12,12),
+  xl:p("M2 12h20M12 2v20")+d(12,12),
+  chan:p("M3 14.5 14.5 3M9.5 21 21 9.5")+p("M6 17.5 17.5 6",ds+th)+d(3,14.5,1.6)+d(14.5,3,1.6)+d(21,9.5,1.6),
+  info:p("M4.5 18.5 19.5 5.5")+d(4.5,18.5)+d(19.5,5.5)+p("M4.5 5.5h7M4.5 5.5v7",ds+th),
+  arrow:p("M5 19 19 5M10 5h9v9"),
+  tang:p("M4 19h16M4 19 17 6")+p("M11 19a7 7 0 0 0-2-5",th),
+  fib:fibL+p("M4 19.5 20 4.5",ds+th),
+  fibx:p("M3 5h11M3 9.5h11M3 14.5h11M3 19h11",th)+p("M18.5 4.5v7M15 8h7"),
+  fibch:p("M3 16 16 3M8 21 21 8",th)+p("M5.5 18.5 18.5 5.5",ds+th),
+  fibtz:p("M4 3v18M8 3v18M13 3v18M20 3v18",th),
+  fibfan:p("M4 20 20 4M4 20 20 10M4 20 20 15M4 20h16",th)+d(4,20),
+  fibcir:p("M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 12m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0",th),
+  abc:p("M2.5 17 8 7l4.5 6.5L21 3.5")+d(2.5,17,1.6)+d(8,7,1.6)+d(12.5,13.5,1.6)+d(21,3.5,1.6),
+  w5:p("M2 20.5 6 12l3 3.5L14 5l3 4.5 5-6.5")+d(6,12,1.4)+d(9,15.5,1.4)+d(14,5,1.4)+d(17,9.5,1.4),
+  abcd:p("M3 18 8.5 6l5.5 8L21 4")+d(3,18,1.5)+d(8.5,6,1.5)+d(14,14,1.5)+d(21,4,1.5),
+  xabcd:p("M2 18 6.5 7l4 7.5L15 6l2.5 6 4.5-8")+p("M2 18 10.5 14.5 17.5 12",ds+th),
+  hs:p("M2 19 5.5 11 8.5 15 12 5l3.5 10 3-4 3.5 8")+p("M5 15h15",ds+th),
+  long:f("M4 4h16v8H4z","#26a69a",.45)+f("M4 12h16v8H4z","#ef5350",.35)+p("M4 12h16",' stroke-width="2"')+p("M4 4h16v16H4z",th),
+  short:f("M4 4h16v8H4z","#ef5350",.35)+f("M4 12h16v8H4z","#26a69a",.45)+p("M4 12h16",' stroke-width="2"')+p("M4 4h16v16H4z",th),
+  measure:p("M3.5 15.5 15.5 3.5l5 5-12 12z")+p("M7 12l2 2M9.5 9.5l1.5 1.5M12 7l2 2M14.5 4.5 16 6",th),
+  prange:p("M5 3h14M5 21h14M12 6.5v11M9 9.5l3-3 3 3M9 14.5l3 3 3-3"),
+  drange:p("M3 5v14M21 5v14M6.5 12h11M9.5 9l-3 3 3 3M14.5 9l3 3-3 3"),
+  dprange:p("M4 4h16v16H4z",th)+p("M12 7v10M7 12h10M9.5 9.5 12 7l2.5 2.5M14.5 9.5 17 12l-2.5 2.5"),
+  vpr:p("M3 4.5h7M3 8.5h13M3 12.5h18M3 16.5h11M3 20.5h6",' stroke-width="2.2"')+p("M3 2.5v20",th),
+  avwap:p("M3 17c3-1 4-6 7-6s4 4 7 2 3-6 4-8")+d(3,17),
+  rect:p("M4.5 6h15v12h-15z")+d(4.5,6,1.6)+d(19.5,18,1.6),
+  ell:p("M12 12m-8.5 0a8.5 6 0 1 0 17 0a8.5 6 0 1 0-17 0"),
+  circ:p("M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0"),
+  tri:p("M12 4 21 19.5H3z")+d(12,4,1.6)+d(21,19.5,1.6)+d(3,19.5,1.6),
+  brush:p("M3 17c2.5-5 5-6 7-3s4 3 6-1 3-6 5-6"),
+  hlt:p("M4 18 14.5 7.5l3 3L7 21H4z")+p("M14.5 7.5l2-2a2 2 0 0 1 3 3l-2 2")+f("M2 21.5h9v1.5H2z","currentColor",.6),
+  path:p("M3 19 9 9l5 6 7-11M17.5 4H21v3.5"),
+  poly:p("M3 18 8 7l6 9 7-11")+d(3,18,1.5)+d(8,7,1.5)+d(14,16,1.5)+d(21,5,1.5),
+  curve:p("M3 18C6 4 18 4 21 18"),
+  arc:p("M3 18a9 9 0 0 1 18 0"),
+  text:p("M5 5h14M12 5v14M9 19h6",' stroke-width="2"'),
+  note:p("M4 4.5h16v11H11l-4.5 4v-4H4z"),
+  plabel:p("M3 12 8 6.5h12.5v11H8z")+d(8,12,1.6),
+  aup:p("M12 20V5M6 11l6-6 6 6",' stroke-width="2.2"'),
+  adn:p("M12 4v15M6 13l6 6 6-6",' stroke-width="2.2"'),
+  arrmk:p("M4 12h12M12 7l5 5-5 5",' stroke-width="2.2"'),
+  sine:p("M2 12c2.5-8 5.5-8 8 0s5.5 8 8 0 2.5-4 4-4"),
+  cyc:p("M4 4v16M10 4v16M16 4v16M22 4v16",th),
+  regr:p("M3 18 21 6",' stroke-width="1.9"')+p("M3 13.5 21 1.5M3 22.5 21 10.5",ds+th),
+  pf:p("M3 20 12 11M12 11 21 4M12 11l9 2M12 11l9 9",th)+d(3,20,1.6),
+  gbox:p("M4 4h16v16H4zM4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16",th),
+  gfan:p("M4 20 20 4M4 20 20 12M4 20 12 4M4 20h16M4 20V4",th),
+  all:p("M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"),
+  undo:p("M9 7 4.5 11.5 9 16M4.5 11.5H15a5 5 0 0 1 0 10h-2"),
+  redo:p("M15 7l4.5 4.5L15 16M19.5 11.5H9a5 5 0 0 0 0 10h2"),
+  mag:p("M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0z")+f("M5 4h4v3H5zM15 4h4v3h-4z","currentColor",.9),
+  hide:p("M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z")+p("M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0"),
+  theme:p("M12 12m-8.5 0a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0")+f("M12 3.5a8.5 8.5 0 0 1 0 17z","currentColor",.9),
+  clear:p("M4 6.5h16M9 6.5V4h6v2.5M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6")}})();
+const tIco=(id,fb)=>TICON[id]?`<svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TICON[id]}</svg>`:fb;
 // Alle Werkzeuge mit Gruppe (für das Werkzeug-Fenster ⊞). In der Leiste stehen nur die Favoriten (★ im Fenster).
 const TCAT=[["trend","Linien"],["kanal","Kanäle & Pitchforks"],["fib","Fibonacci"],["gann","Gann"],["must","Muster"],["elw","Elliott & Zyklen"],["mess","Prognose & Messen"],["form","Pinsel & Formen"],["anm","Text & Notizen"]];
 const TOOLDEF=[["tl","╱","Trendlinie","trend"],["xline","⤡","Verlängerte Linie (in beide Richtungen endlos)","trend"],["ray","⟶","Horizontaler Strahl","trend"],["hl","─","Horizontale Linie","trend"],["vl","│","Vertikale Linie","trend"],["xl","┼","Kreuzlinie (waagerecht + senkrecht)","trend"],["chan","⫽","Paralleler Kanal","kanal"],["info","ℹ","Info-Linie (Abstand in Preis, Prozent, Kerzen und Zeit)","trend"],["arrow","↗","Pfeil","trend"],
@@ -1111,7 +1180,7 @@ function eyeMenu(btn){let m=$("eyeMenu");if(m){m.remove();return}m=document.crea
 document.documentElement.classList.toggle("indHide",S.indHide);
 // Paare, die in der Leiste immer nebeneinander stehen (Fib/Fib+, Wellen 0C/1-5, Long/Short)
 const TPAIR={fib:"fibx",abc:"w5",long:"short",undo:"redo"};
-function renderTools(){const T=TOOLS();$("tools").innerHTML=T.map((t,i)=>t[0]==="-"?"<hr>":`${T[i+1]&&TPAIR[t[0]]===T[i+1][0]?'<span class="pr2">':""}<button data-tool="${t[0]}" title="${t[2]}" class="${(t[0]==="sel"&&!S.tool)||S.tool===t[0]||(t[0]==="mag"&&+S.mag)||(t[0]==="hide"&&(S.dwHide||S.indHide||S.posHide))?"on":""}">${t[1]}${t[0]==="mag"&&+S.mag?`<sup class="magN">${S.mag}</sup>`:""}</button>${T[i-1]&&TPAIR[T[i-1][0]]===t[0]?"</span>":""}`).join("")}
+function renderTools(){const T=TOOLS();$("tools").innerHTML=T.map((t,i)=>t[0]==="-"?"<hr>":`${T[i+1]&&TPAIR[t[0]]===T[i+1][0]?'<span class="pr2">':""}<button data-tool="${t[0]}" title="${t[2]}" class="${(t[0]==="sel"&&!S.tool)||S.tool===t[0]||(t[0]==="mag"&&+S.mag)||(t[0]==="hide"&&(S.dwHide||S.indHide||S.posHide))?"on":""}">${tIco(t[0],t[1])}${t[0]==="mag"&&+S.mag?`<sup class="magN">${S.mag}</sup>`:""}</button>${T[i-1]&&TPAIR[T[i-1][0]]===t[0]?"</span>":""}`).join("")}
 $("tools").addEventListener("click",e=>{const b=e.target.closest("[data-tool]");if(!b)return;const t=b.dataset.tool;
   if(t==="mag"){S.mag=((+S.mag||0)+1)%6;save();toast(["Magnet aus","Magnet Stufe 1 – rastet nur ganz nah ein","Magnet Stufe 2 – rastet nah ein","Magnet Stufe 3 – rastet in der Nähe ein","Magnet Stufe 4 – rastet weit ein","Magnet Stufe 5 – rastet immer an Hoch/Tief/Open/Close ein"][S.mag])}
   else if(t==="theme"){colMenu(b);return}
@@ -1720,7 +1789,7 @@ function fitTools(){const t=$("tools"),bx=$("box");if(!t||!bx)return;const n=t.q
 // ---------- Werkzeug-Fenster ⊞: alle Werkzeuge nach Gruppen, mit Suche; ★ legt fest, was in der Leiste steht ----------
 let tpCat="fav",tpQ="";
 function toolPick(){const el=$("tpick");if(!el.hidden){el.hidden=true;return}tpQ="";tpCat=TFAV.length?"fav":"trend";el.hidden=false;tpDraw();const q=el.querySelector("input");if(q&&!matchMedia("(pointer:coarse)").matches)q.focus()}
-function tpDraw(){const el=$("tpick"),Q=norm(tpQ),card=t=>`<div class="ti" data-pick="${t[0]}" title="${esc(t[2])}"><button type="button" class="st${TFAV.includes(t[0])?" on":""}" data-star="${t[0]}" title="In der Leiste zeigen">${TFAV.includes(t[0])?"★":"☆"}</button><i>${t[1]}</i><span>${esc(t[2].replace(/ \(.*$/,""))}</span></div>`;
+function tpDraw(){const el=$("tpick"),Q=norm(tpQ),card=t=>`<div class="ti" data-pick="${t[0]}" title="${esc(t[2])}"><button type="button" class="st${TFAV.includes(t[0])?" on":""}" data-star="${t[0]}" title="In der Leiste zeigen">${TFAV.includes(t[0])?"★":"☆"}</button><i>${tIco(t[0],t[1])}</i><span>${esc(t[2].replace(/ \(.*$/,""))}</span></div>`;
   const grp=(name,list)=>list.length?`<div class="tg">${name}</div><div class="tl">${list.map(card).join("")}</div>`:"";let body;
   if(Q)body=grp("Treffer",TOOLDEF.filter(t=>norm(t[2]).includes(Q)))||`<div class="tg">Nichts gefunden</div>`;
   else if(tpCat==="fav")body=TCAT.map(([k,n])=>grp(n,TOOLDEF.filter(t=>t[3]===k&&TFAV.includes(t[0])))).join("")||`<div class="tg">Noch keine Favoriten – in den Gruppen mit ☆ auswählen</div>`;

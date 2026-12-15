@@ -11,7 +11,7 @@ const DEF={
   pivot:{auto:true,len:10},
   sk:{on:false,st:"bwi",cLong:"#3ccf8a",cShort:"#ff6b5e",cZone:"#f0a33a",cEntry:"#f0a33a",cSL:"#ff6b5e",cTarget:"#5b9bff"},
   gz:{on:false,ab:"0",show:"eigen",sLine:true,s0:true,s5:true,sZ:true,s1:true,sT1:true,sT2:true,cZone:"#f0a33a",cTP:"#5b9bff",cLine:"#8d99ab"},
-  fib:{on:false,levels:"0.5,0.559,0.618,0.667,0.786,0.886,1.272,1.618",zone:true,cLevel:"#e7ecf3",cGold:"#26c6da",cZone:"#ffeb3b",cExt1:"#ba68c8",cExt2:"#5b9bff"},
+  fib:{on:false,levels:"0.5,0.559,0.618,0.667,0.786,0.886,1.272,1.618",zone:true,zr:"a",cLevel:"#e7ecf3",cGold:"#26c6da",cZone:"#ffeb3b",cExt1:"#ba68c8",cExt2:"#5b9bff"},
   dfib:{on:false,set:"sk",dir:"auto",lb:100,sm:5,lE:"0,0.5,0.618,0.786,0.882,1,1.618",lSK:"0,0.5,0.559,0.618,1,1.618",lKL:"0,0.236,0.382,0.5,0.618,0.786,1,1.272,1.618,2.618",lICT:"0,0.5,0.618,0.705,0.786,1,1.272,1.618",
     zE:"0.618-0.786",zSK:"0.5-0.618",zKL:"0.618-0.786",zICT:"0.62-0.79",zone:true,cZone:"#ff9800",zop:10,tp:"line",dirCol:true,cLong:"#00c48c",cShort:"#ff1744",cOther:"#b0bec5",lab:true},
   ms:{on:false,n:3,labels:true,cUp:"#3ccf8a",cDn:"#ff6b5e"},
@@ -370,8 +370,9 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
   // Fibonacci (Trend, wie BFT)
   if(cfg.fib.on&&gz&&gz.lv){const h=gz.lv.h,l=gz.lv.l,px=x=>h+x*(l-h),anchor=gz.dir===1?gz.Hi:gz.Hi;
     const lv=String(cfg.fib.levels).split(/[,; ]+/).map(Number).filter(x=>isFinite(x));
-    const f=cfg.fib;if(f.zone)band(px(0.618),px(0.667),anchor,ra(C(f.cZone),.14));
-    lv.forEach(x=>{const col=C(x>1?(Math.abs(x-1.272)<0.01?f.cExt1:f.cExt2):(x>=0.6&&x<=0.67?f.cGold:f.cLevel)),dash=x>1.5?[5,4]:null;
+    // Golden Zone wählbar: a = 61,8–66,7 % (Standard), b = 66,7–78,6 %
+    const f=cfg.fib,zA=f.zr==="b"?0.667:0.618,zB=f.zr==="b"?0.786:0.667;if(f.zone)band(px(zA),px(zB),anchor,ra(C(f.cZone),.14));
+    lv.forEach(x=>{const col=C(x>1?(Math.abs(x-1.272)<0.01?f.cExt1:f.cExt2):(x>=zA-0.005&&x<=zB+0.005?f.cGold:f.cLevel)),dash=x>1.5?[5,4]:null;
       hl(px(x),anchor,col,1,dash,`${nf(x*100,1).replace(",0","")} %`)});hl(h,anchor,th.grey,1,null,"0 %");
     // gestrichelte Linie vom 1-Punkt zum 0-Punkt: zeigt, über welche Bewegung die Fibonacci gezogen ist
     if(gz.Hi!=null&&gz.Li!=null){const xa=X(gz.Li),ya=Y(l),xb=X(gz.Hi),yb=Y(h);line(xa,ya,xb,yb,th.grey,1,[5,4]);ctx.save();ctx.font='700 10px "JetBrains Mono",monospace';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=th.grey;ctx.fillText("1",xa,ya+(ya>yb?11:-11));ctx.fillText("0",xb,yb+(yb>ya?11:-11));ctx.restore()}}

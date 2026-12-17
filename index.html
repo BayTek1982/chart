@@ -438,7 +438,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=3"></script>
-<script src="chart-core.js?v=62"></script>
+<script src="chart-core.js?v=63"></script>
 <script src="tools2.js?v=1"></script>
 <script>
 "use strict";
@@ -653,6 +653,8 @@ function resetView(){const n=S.k.length,w=Math.min(n,innerWidth<700?90:160);S.vi
 // Rechter Rand: Beschriftungen nur festhalten, solange die letzte Kerze sichtbar ist (sonst wandern sie mit dem Chart weg wie in TradingView)
 const liveEdge=()=>!!L&&L.X(S.k.length-1)<=L.pw+40;
 // ---------- Einzel-Kacheln: Teile von BPS, BSI und BFT einzeln einschalten, ohne den ganzen Indikator ----------
+// Pivot-Längen des SK-Systems / Wellen Indikators wie in TradingView (5m 3 · 15m 3 · 30m 5 · 1H 7 · 4H 14 · 1D 12 · 1W 15 · sonst 10) – alte Standardwerte einmalig umstellen
+if(!LS("blcBwPv1")){const b=S.cfg.bwi;if(b){if(b.mtf0==="5m"&&+b.pv0===5)b.pv0=3;if(b.mtf1==="15m"&&+b.pv1===5)b.pv1=3;if(b.mtf6==="2h"&&+b.pv6===7){b.mtf6="30m";b.pv6=5}}LS("blcBwPv1",1);save()}
 if(!LS("blcSkOff1")){if(S.cfg.sk)S.cfg.sk.on=false;LS("blcSkOff1",1);save()} // SK-System war ohne Kachel immer an
 const SOLO={pK:{m:"bps",t:"Kerzenmuster",ic:"KM",set:{mK:true}},pC:{m:"bps",t:"Chart-Pattern",ic:"CP",set:{mC:true}},pT:{m:"bps",t:"Trendlinien",ic:"TL",set:{mT:true}},pS:{m:"bps",t:"S/R-Zonen",ic:"S/R",set:{mS:true}},
   pR:{m:"bps",t:"Seitwärtskasten",ic:"▭↔",set:{mR:true}},pH:{m:"bps",t:"HTF-Level",ic:"HTF",set:{mH:true}},pV:{m:"bps",t:"Volumenprofil-Level",ic:"VPL",set:{mV:true,vtOn:true}},pM:{m:"bps",t:"MTF-Trendlinien",ic:"MTF",set:{mM:true,tbOn:true}},

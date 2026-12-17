@@ -44,7 +44,7 @@ jra:{on:false,dday:true,clx:true,w52:true,e10:true,e21:true,s30:true,s40:true,s5
     bcOn:true,bcStr:"0.5; 0.559; 0.618; 0.667; 0.786; 0.882",gkOn:true,gkStr:"0.5; 0.559; 0.618; 0.667; 0.786; 0.882",keepBC:false,zoneLo:0.5,zoneHi:0.667,showFibPx:true,ewOn:false,ewABC:false,
     cBull:"#4caf50",cBear:"#f23645",zoneTr:85,cDone:"#ffffff",cZoneDone:"#2962ff",cRe:"#ff9800",cEwBull:"#2196f3",cEwBear:"#ff9800",cZZ:"#808080",extBars:30,
     tblOn:false,entStr:"0.5; 0.559; 0.618; 0.667",tPos:"ml",tOffX:0,tOffY:0,tSz:"klein",tBg:"#131722",tHdBg:"#2a2e39",tTxtC:"#ffffff",
-    mtfOn:true,mtf0:"5m",mOn0:true,pv0:5,mtf1:"15m",mOn1:true,pv1:5,mtf2:"1h",mOn2:true,pv2:7,mtf3:"4h",mOn3:true,pv3:14,mtf4:"1d",mOn4:true,pv4:12,mtf5:"1w",mOn5:true,pv5:15,mtf6:"2h",mOn6:false,pv6:7,mtf7:"",mOn7:false,pv7:10,
+    mtfOn:true,mtf0:"5m",mOn0:true,pv0:3,mtf1:"15m",mOn1:true,pv1:3,mtf2:"1h",mOn2:true,pv2:7,mtf3:"4h",mOn3:true,pv3:14,mtf4:"1d",mOn4:true,pv4:12,mtf5:"1w",mOn5:true,pv5:15,mtf6:"30m",mOn6:false,pv6:5,mtf7:"",mOn7:false,pv7:10,
     mTblOn:true,mPos:"or",mOffX:0,mOffY:3,mSz:"klein",
     riskOn:true,rView:"aktn",tE1:true,tE2:true,tE3:true,tE4:true,rMode:"risiko",rAmt:50,rSplit:"pro",rLev:25,rHiOn:true,cHiL:"#ff9800",rBoxOn:true,rBoxLen:15,rBoxSel:"auto",cMan:"#7e57c2",rInfo:"hover",mB1:false,mB2:false,mB3:false,mB4:false,r200:"neu",rPos:"ol",rOffX:0,rOffY:10,rSz:"klein",
     divOn:true,rsiLen:14,divPv:5,divHid:false,divMax:3,cDivBu:"#00e5ff",cDivBe:"#ff4081",rsiCol:true,rsiHi:80,cRsiHi:"#ffeb3b",rsiLo:20,cRsiLo:"#e040fb",

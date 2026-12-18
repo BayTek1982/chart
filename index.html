@@ -1000,9 +1000,10 @@ function clampView(){const n=S.k.length,v=S.view,w=v.to-v.from;const W=Math.max(
   if(v.to>n+W*0.6){v.to=n+W*0.6;v.from=v.to-W}if(v.from<-W*0.5){v.from=-W*0.5;v.to=v.from+W}}
 function zoom(f,x){if(!S.view)return;const c=idxAt(x),v=S.view;v.from=c-(c-v.from)*f;v.to=c+(v.to-c)*f;clampView();paint()}
 const onAxis=(x,y)=>L&&x>L.pw&&y<L.mainH;
-const pvF=v=>S.scale==="log"&&v>0?Math.log(v):v,pvB=(v,lg)=>lg?Math.exp(v):v;
+// Log-Skala steckt in VW.scale (nicht in S) – Ziehen/Skalieren dann im Log-Raum, so bleibt der Bereich immer über 0 und der Chart springt nicht auf linear um
+const isLog=()=>typeof VW!=="undefined"&&VW.scale==="log",pvF=v=>isLog()&&v>0?Math.log(v):v,pvB=(v,lg)=>lg?Math.exp(v):v;
 function setMan(){if(S.view&&!S.view.man&&L){S.view.man=true;S.view.lo=L.lo;S.view.hi=L.hi}}
-function scaleY(f){setMan();const v=S.view,mid=(v.lo+v.hi)/2,half=(v.hi-v.lo)/2*f;v.lo=mid-half;v.hi=mid+half}
+function scaleY(f){setMan();const v=S.view,lg=isLog()&&v.lo>0,a=pvF(v.lo),b=pvF(v.hi),mid=(a+b)/2,half=(b-a)/2*f;v.lo=pvB(mid-half,lg);v.hi=pvB(mid+half,lg)}
 cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
   if(e.pointerType==="mouse"&&(e.ctrlKey||e.metaKey)&&!S.tool&&!S.pend&&!PLC){MS={x0:e.offsetX,y0:e.offsetY,x1:e.offsetX,y1:e.offsetY,base:S.msel.slice(),moved:false};S.sel=null;drag=null;return}
   if(S.msel.length){S.msel=[];msBar()}
@@ -1025,12 +1026,12 @@ cv.addEventListener("pointermove",e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointe
   if(drag&&drag.xl){const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;if(Math.abs(dx)>4||Math.abs(dy)>4)drag.moved=true;if(drag.moved&&L){S.cross={x:Math.max(0,Math.min(L.pw-1,drag.cx+dx)),y:Math.max(0,Math.min(L.H-L.TA-1,drag.cy+dy))};paint()}return}
   if(drag&&drag.locked){if(L){S.cross={x:Math.max(0,Math.min(L.pw-1,e.offsetX)),y:Math.max(0,Math.min(L.H-L.TA-1,e.offsetY))};paint()}return}
   if(drag&&S.view){const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;if(Math.abs(dx)>(drag.touch?8:3)||Math.abs(dy)>(drag.touch?8:3)){drag.moved=true;clearTimeout(holdT)}
-    if(drag.axis){if(drag.moved){const f=Math.exp(dy*0.006),lg=S.scale==="log"&&drag.lo>0,a=pvF(drag.lo),b=pvF(drag.hi),mid=(a+b)/2,half=(b-a)/2*f;S.view.man=true;S.view.lo=pvB(mid-half,lg);S.view.hi=pvB(mid+half,lg);paint()}return}
+    if(drag.axis){if(drag.moved){const f=Math.exp(dy*0.006),lg=isLog()&&drag.lo>0,a=pvF(drag.lo),b=pvF(drag.hi),mid=(a+b)/2,half=(b-a)/2*f;S.view.man=true;S.view.lo=pvB(mid-half,lg);S.view.hi=pvB(mid+half,lg);paint()}return}
     if(drag.moved){const cw=(L?L.pw:cv.clientWidth)/(drag.to-drag.from);S.view.from=drag.from-dx/cw;S.view.to=drag.to-dx/cw;clampView();
       if(drag.sub)S.paneO[drag.sub.s]=drag.po+dy/drag.sub.h;
       // senkrecht mitziehen: bei fester Skala sofort, sonst erst bei deutlicher senkrechter Bewegung – dann ab dem jetzigen Bild weiter (kein Sprung)
       if(!drag.vert&&!drag.sub&&(drag.man||(Math.abs(dy)>30||(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)*0.7)))){drag.vert=true;if(!drag.man&&L){drag.lo=L.lo;drag.hi=L.hi;drag.vy=dy}}
-      if(drag.vert&&L){const lg=S.scale==="log"&&drag.lo>0,a=pvF(drag.lo),b=pvF(drag.hi),pp=(b-a)/(L.mB-L.mT),d=(dy-(drag.vy||0))*pp;S.view.man=true;S.view.lo=pvB(a+d,lg);S.view.hi=pvB(b+d,lg)}
+      if(drag.vert&&L){const lg=isLog()&&drag.lo>0,a=pvF(drag.lo),b=pvF(drag.hi),pp=(b-a)/(L.mB-L.mT),d=(dy-(drag.vy||0))*pp;S.view.man=true;S.view.lo=pvB(a+d,lg);S.view.hi=pvB(b+d,lg)}
       S.cross=drag.touch?null:{x:e.offsetX,y:e.offsetY};paint();return}}
   if(e.pointerType!=="touch"||drag){S.cross=S.tool&&plcOk(S.tool)&&e.pointerType!=="touch"&&!drag?snapCross(e.offsetX,e.offsetY):{x:e.offsetX,y:e.offsetY};paint()}});
 // Vorschau beim Zeichnen (auch mit der Maus): das Fadenkreuz steht dort, wo der Punkt gesetzt würde – es rastet je nach Magnet-Stufe sichtbar an Hoch/Tief/Open/Close ein

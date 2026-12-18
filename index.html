@@ -1000,6 +1000,7 @@ function clampView(){const n=S.k.length,v=S.view,w=v.to-v.from;const W=Math.max(
   if(v.to>n+W*0.6){v.to=n+W*0.6;v.from=v.to-W}if(v.from<-W*0.5){v.from=-W*0.5;v.to=v.from+W}}
 function zoom(f,x){if(!S.view)return;const c=idxAt(x),v=S.view;v.from=c-(c-v.from)*f;v.to=c+(v.to-c)*f;clampView();paint()}
 const onAxis=(x,y)=>L&&x>L.pw&&y<L.mainH;
+const pvF=v=>S.scale==="log"&&v>0?Math.log(v):v,pvB=(v,lg)=>lg?Math.exp(v):v;
 function setMan(){if(S.view&&!S.view.man&&L){S.view.man=true;S.view.lo=L.lo;S.view.hi=L.hi}}
 function scaleY(f){setMan();const v=S.view,mid=(v.lo+v.hi)/2,half=(v.hi-v.lo)/2*f;v.lo=mid-half;v.hi=mid+half}
 cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
@@ -1024,11 +1025,12 @@ cv.addEventListener("pointermove",e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointe
   if(drag&&drag.xl){const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;if(Math.abs(dx)>4||Math.abs(dy)>4)drag.moved=true;if(drag.moved&&L){S.cross={x:Math.max(0,Math.min(L.pw-1,drag.cx+dx)),y:Math.max(0,Math.min(L.H-L.TA-1,drag.cy+dy))};paint()}return}
   if(drag&&drag.locked){if(L){S.cross={x:Math.max(0,Math.min(L.pw-1,e.offsetX)),y:Math.max(0,Math.min(L.H-L.TA-1,e.offsetY))};paint()}return}
   if(drag&&S.view){const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;if(Math.abs(dx)>(drag.touch?8:3)||Math.abs(dy)>(drag.touch?8:3)){drag.moved=true;clearTimeout(holdT)}
-    if(drag.axis){if(drag.moved){const f=Math.exp(dy*0.006);S.view.man=true;const mid=(drag.lo+drag.hi)/2,half=(drag.hi-drag.lo)/2*f;S.view.lo=mid-half;S.view.hi=mid+half;paint()}return}
+    if(drag.axis){if(drag.moved){const f=Math.exp(dy*0.006),lg=S.scale==="log"&&drag.lo>0,a=pvF(drag.lo),b=pvF(drag.hi),mid=(a+b)/2,half=(b-a)/2*f;S.view.man=true;S.view.lo=pvB(mid-half,lg);S.view.hi=pvB(mid+half,lg);paint()}return}
     if(drag.moved){const cw=(L?L.pw:cv.clientWidth)/(drag.to-drag.from);S.view.from=drag.from-dx/cw;S.view.to=drag.to-dx/cw;clampView();
       if(drag.sub)S.paneO[drag.sub.s]=drag.po+dy/drag.sub.h;
-      if(!drag.vert&&!drag.sub&&(drag.man||Math.abs(dy)>12))drag.vert=true;
-      if(drag.vert&&L){const pp=(drag.hi-drag.lo)/(L.mB-L.mT),off=(drag.man?0:0);S.view.man=true;S.view.lo=drag.lo+dy*pp+off;S.view.hi=drag.hi+dy*pp+off}
+      // senkrecht mitziehen: bei fester Skala sofort, sonst erst bei deutlicher senkrechter Bewegung – dann ab dem jetzigen Bild weiter (kein Sprung)
+      if(!drag.vert&&!drag.sub&&(drag.man||(Math.abs(dy)>30||(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)*0.7)))){drag.vert=true;if(!drag.man&&L){drag.lo=L.lo;drag.hi=L.hi;drag.vy=dy}}
+      if(drag.vert&&L){const lg=S.scale==="log"&&drag.lo>0,a=pvF(drag.lo),b=pvF(drag.hi),pp=(b-a)/(L.mB-L.mT),d=(dy-(drag.vy||0))*pp;S.view.man=true;S.view.lo=pvB(a+d,lg);S.view.hi=pvB(b+d,lg)}
       S.cross=drag.touch?null:{x:e.offsetX,y:e.offsetY};paint();return}}
   if(e.pointerType!=="touch"||drag){S.cross=S.tool&&plcOk(S.tool)&&e.pointerType!=="touch"&&!drag?snapCross(e.offsetX,e.offsetY):{x:e.offsetX,y:e.offsetY};paint()}});
 // Vorschau beim Zeichnen (auch mit der Maus): das Fadenkreuz steht dort, wo der Punkt gesetzt würde – es rastet je nach Magnet-Stufe sichtbar an Hoch/Tief/Open/Close ein
@@ -1901,7 +1903,7 @@ function tick(q){if(RP&&RP.full)return;if(CTF[S.tf]&&q.i===CTF[S.tf].base){q=ctf
   // Dazwischen fehlen Kerzen (z. B. Handy war im Ruhezustand): nicht einfach anhängen, sondern sauber neu laden
   if(KSTEP[S.tf]&&c.t-last.t>KSTEP[S.tf]*1.6){if(Date.now()-gapT>15000){gapT=Date.now();load(true)}return}
   const F=S.F,same=S.k===a,d=F===1?c:{t:c.t,o:c.o*F,h:c.h*F,l:c.l*F,c:c.c*F,v:c.v},neu=c.t>last.t;
-  if(!neu){a[n-1]=c;if(!same)S.k[n-1]=d}else{a.push(c);if(!same)S.k.push(d);if(S.view&&S.view.to>=n-1){S.view.from++;S.view.to++}}
+  if(!neu){a[n-1]=c;if(!same)S.k[n-1]=d}else{a.push(c);if(!same)S.k.push(d);if(S.view&&S.view.to>=n-1){S.view.from++;S.view.to++;reAnchor(1)}}
   liveState(true,CC.fmt(d.c)+" "+shownCcy());setTitle(`${CC.fmt(d.c)} ${S.sym} ${TFLAB[S.tf]}`);
   if(neu){clearTimeout(rcT);rcT=0;recompute();return}
   if(!rcT)rcT=setTimeout(()=>{rcT=0;if(S.pend||S.dwd||drag||pinch)paint();else recompute()},900)}

@@ -603,6 +603,11 @@ function dwHit(d,L,k,tf,x,y){const {X,Y}=dwXY(L,k,tf),p=d.pts,tol=7;
     case"note":{const bx=X(p[1].t),by=Y(p[1].p);return(Math.abs(x-bx)<70&&Math.abs(y-by)<14)||segDist(x,y,X(p[0].t),Y(p[0].p),bx,by)<tol}
     case"chan":{const o=Y(p[0].p+d.off)-Y(p[0].p);return segDist(x,y,X(p[0].t),Y(p[0].p),X(p[1].t),Y(p[1].p))<tol||segDist(x,y,X(p[0].t),Y(p[0].p)+o,X(p[1].t),Y(p[1].p)+o)<tol}
     case"arrow":return segDist(x,y,X(p[0].t),Y(p[0].p),X(p[1].t),Y(p[1].p))<tol;
+    // Fib-Retracement: nur Level-Linien (mit Beschriftung) und die gestrichelte Verbindung treffen – nicht die ganze Fläche, sonst verdeckt sie Zeichnungen darunter (z. B. 0-A-B-C)
+    case"fib":{if(p.length<2)return false;const pw=L.pw,eL=d.fext==="l"||d.fext==="b",eR=d.fext==="r"||d.fext==="b",x0=X(p[1].t),xL=X(k[k.length-1].t),lv0=d.live!=null,
+        xa=eL?0:lv0?Math.min(x0,xL):Math.min(X(p[0].t),X(p[1].t)),xb=eR?pw:(lv0?Math.max(x0,xL):Math.max(X(p[0].t),X(p[1].t)))+40+(eR?0:150);
+      if(segDist(x,y,X(p[0].t),Y(p[0].p),X(p[1].t),Y(p[1].p))<tol)return true;if(x<xa-tol||x>xb)return false;
+      for(const l of fibLv(d,DFIB)){if(Math.abs(Y(p[1].p+(p[0].p-p[1].p)*l.v)-y)<tol)return true}return false}
     case"brush":case"abc":case"w5":case"abcd":case"xabcd":case"hs":{for(let i=1;i<p.length;i++)if(segDist(x,y,X(p[i-1].t),Y(p[i-1].p),X(p[i].t),Y(p[i].p))<tol)return true;return false}
     case"fibx":{if(p.length<3)return false;const xs=p.map(q=>X(q.t)),ys=p.map(q=>Y(q.p)),dd=p[1].p-p[0].p,lv=fibLv(d,FIBX).map(l=>Y(p[2].p+dd*l.v));
       return x>=Math.min(...xs)-tol&&x<=Math.max(...xs)+90&&y>=Math.min(...ys,...lv)-tol&&y<=Math.max(...ys,...lv)+tol}

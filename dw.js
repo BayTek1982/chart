@@ -15,7 +15,7 @@ let cur=null,orig=null,tab="stil";
 const POS={set:false,l:0,t:0};let mv=null;
 const posCss=()=>POS.set?`position:absolute;margin:0;left:${POS.l}px;top:${POS.t}px;max-height:${Math.max(220,innerHeight-POS.t-12)}px`:"";
 const el=()=>document.getElementById("dwDlg"),E=s=>esc(s);
-const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){if(typeof storeFail==="function")storeFail(k,v)}};
 // benannte Vorlagen je Werkzeug
 let TN=(()=>{const o={},a=ld("blcDwTN");if(a&&typeof a==="object")for(const t of Object.keys(a)){if(!/^[a-z0-9]{1,10}$/.test(t)||!a[t]||typeof a[t]!=="object")continue;o[t]={};for(const n of Object.keys(a[t]).slice(0,20))o[t][String(n).replace(/[<>"'`&]/g,"").slice(0,30)]=dwStyle(a[t][n])}return o})();
 const STYLEKEYS=["col","fill","cTp","cSl","w","ds","extL","extR","lbl","bg","nolab","fpx","ftl","fext","fgz","fop","amt","lev","fs","vr","vva","lv","vis","lite"];

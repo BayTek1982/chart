@@ -1,6 +1,6 @@
 // Alarme: Preis-Alarme (beliebige Coins) und Alarme auf gezeichneten Linien – laufen, solange die Seite offen ist
 (function(){
-const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){if(typeof storeFail==="function")storeFail(k,v)}};
 // Bedingungen: Ereignis (kreuzt …) oder Zustand (größer/kleiner, Bewegung in %, Tagesänderung bei Listen-Alarmen)
 const COND={x:"kreuzt",up:"steigt über",dn:"fällt unter",gt:"ist größer als",lt:"ist kleiner als",mv:"bewegt sich um … %"};
 // Indikator-Bedingungen (geprüft am Kerzenschluss des gewählten Zeitrahmens): RSI, Kurs gegen EMA/SMA, MACD gegen Signal

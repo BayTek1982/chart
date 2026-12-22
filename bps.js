@@ -28,7 +28,7 @@ const tIdx=t=>bfIdx(t);
 
 // ---------- Beschriftung (0b) ----------
 function mk(c){const F=v=>CC.fmt(v);
-  const gTxt=(gm,gp,kurz,voll,tf,p)=>{const m=gm==="0b"?c.lbMode:gm,pr=gp==="0b"?c.lbPr:gp==="an",t=m==="tf"?(tf||kurz):m==="kurz"?kurz:voll;return m==="aus"?"":(pr&&p!=null?t+" "+F(p):t)};
+  const gTxt=(gm,gp,kurz,voll,tf,p)=>{const m=gm==="0b"?c.lbMode:gm,pr=gp==="0b"?c.lbPr:gp==="an",t=m==="tf"?(tf||kurz):m==="kurz"||(typeof slim==="function"&&slim())?kurz:voll;return m==="aus"?"":(pr&&p!=null?t+" "+F(p):t)};
   const gSz=gs=>gs==="0b"?c.lbSz:gs;
   const gLabel=(txt,pos,x1,y1,x2,y2,col,sz,tip)=>{if(!txt)return null;const mid=pos==="m",lft=pos==="l";
     return{x:lft?x1:mid?(x1+x2)/2:x2,y:lft?y1:mid?(y1+y2)/2:y2,t:txt,col,sz,tip,pos:pos==="r"?"r":pos==="ao"?"ar":pos==="uo"?"br":mid?"a":"l"}};
@@ -315,7 +315,7 @@ function bpsCalc(){const c=xcfg("bps");BP.R=null;if(!c||!c.on||S.k.length<30)ret
 const PNAME={tag:"laufender Tag",vtag:"Vortag",woche:"laufende Woche",vwoche:"Vorwoche","2w":"letzte 2 Wochen",monat:"laufender Monat",vmonat:"Vormonat"};
 function bpVP(c,need,tNow,cs){const day=864e5,d0=Math.floor(tNow/day)*day,wk=Math.floor((Math.floor(tNow/day)+3)/7),w0=(wk*7-3)*day,dt=new Date(tNow),m0=Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),1),pm0=Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth()-1,1);
   const X=+c.vpX||30,rng=p=>p==="tag"?[d0,Infinity]:p==="vtag"?[d0-day,d0]:p==="woche"?[w0,Infinity]:p==="vwoche"?[w0-7*day,w0]:p==="2w"?[w0-14*day,w0]:p==="monat"?[m0,Infinity]:p==="vmonat"?[pm0,m0]:[tNow-X*day,Infinity];
-  const pre=p=>p==="tag"||p==="vtag"?"T":p==="woche"||p==="vwoche"?"W":p==="2w"?"2W":p==="monat"||p==="vmonat"?"M":X+"T",nm=p=>PNAME[p]||("letzte "+X+" Tage");
+  const V=typeof slim==="function"&&slim()?"V":"",pre=p=>p==="tag"?"T":p==="vtag"?V+"T":p==="woche"?"W":p==="vwoche"?V+"W":p==="2w"?"2W":p==="monat"?"M":p==="vmonat"?V+"M":X+"T",nm=p=>PNAME[p]||("letzte "+X+" Tage");
   const vis=p=>p==="tag"||p==="vtag"||p==="xt"?cs<86400:p==="woche"||p==="vwoche"||p==="2w"?cs<604800:cs<2592000;
   const auto=cs<=900?60:cs<=3600?300:cs<=14400?900:3600,LT=[["1m",60],["5m",300],["15m",900],["1h",3600],["4h",14400]];
   const calc=p=>{const[a,b]=rng(p),span=(tNow-a)/1e3+cs;let tf="4h";for(const[t,s]of LT)if(s>=auto&&s*990>=span){tf=t;break}

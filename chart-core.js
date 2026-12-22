@@ -526,8 +526,11 @@ function draw(ctx,W,H,S){const th=S.th||THEME.dark,k=S.k,I=S.I||{},cfg=S.cfg,tf=
       const st=last>0?k[last].t-k[last-1].t:0,tt=i<=last?k[i].t:k[last].t+(i-last)*st;
       font(10,1);const tl=tlab(tt,tf,true),tw=ctx.measureText(tl).width+12;ctx.fillStyle=th.grey;ctx.fillRect(cx-tw/2,H-TA+2,tw,TA-4);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(tl,cx,H-TA/2);if(i<=last)L.ci=i}}
   return L}
+// Schrift auf farbigem Grund: hell oder dunkel, je nachdem, was den größeren Kontrast hat
+const INK={};function inkOn(c){if(INK[c])return INK[c];let r=null,m=/^#([0-9a-f]{6})$/i.exec(c);if(m)r=[0,2,4].map(i=>parseInt(m[1].substr(i,2),16));else if((m=/^rgba?\(([^)]+)\)/.exec(c)))r=m[1].split(",").slice(0,3).map(Number);if(!r)return"#0e131b";
+  const l=r.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}),L=.2126*l[0]+.7152*l[1]+.0722*l[2];return INK[c]=1.05/(L+.05)>(L+.05)/.0565?"#fff":"#0e131b"}
 function tagDraw(ctx,pw,y,col,t,AX,th,strong){ctx.font=`600 10px "JetBrains Mono",ui-monospace,monospace`;const h=14;ctx.fillStyle=col;
-  ctx.globalAlpha=strong?1:0.9;ctx.fillRect(pw+1,y-h/2,AX-2,h);ctx.globalAlpha=1;ctx.fillStyle="#0e131b";ctx.textAlign="left";ctx.fillText(t,pw+5,y+0.5)}
+  ctx.globalAlpha=strong?1:0.9;ctx.fillRect(pw+1,y-h/2,AX-2,h);ctx.globalAlpha=1;ctx.fillStyle=inkOn(col);ctx.textAlign="left";ctx.fillText(t,pw+5,y+0.5)}
 
 // ---------- Bot-Analyse (Text) ----------
 function summary(k,I,cfg,tf){const out=[],last=k.length-1,p=k[last].c;if(!I.pv)return[{t:"Daten",v:"Zu wenige Kerzen für eine Analyse."}];

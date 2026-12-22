@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Dienst einrichten · Live-Chart</title>
+<style>
+body{font:16px/1.55 system-ui,sans-serif;background:#0e131b;color:#e7ecf3;margin:0 auto;padding:20px 16px 60px;max-width:720px}
+h1{font-size:1.4rem;margin:0 0 6px}p,li{color:#c3ccd9}ol{padding:0;list-style:none;counter-reset:s}
+ol>li{counter-increment:s;border:1px solid #253041;border-radius:12px;background:#151c27;padding:14px 16px 14px 56px;margin:12px 0;position:relative}
+ol>li::before{content:counter(s);position:absolute;left:15px;top:14px;width:27px;height:27px;border-radius:50%;background:#f0a33a;color:#1a1206;font-weight:700;display:grid;place-items:center}
+b{color:#fff}code{background:#1d2633;border-radius:5px;padding:2px 6px;color:#f0a33a}a{color:#f0a33a}
+button{font:600 1rem inherit;background:#f0a33a;color:#1a1206;border:0;border-radius:9px;padding:10px 16px;cursor:pointer;margin-top:6px}small{color:#8d99ab}
+</style></head><body>
+<h1>Dienst einrichten</h1>
+<p>Am besten am PC, dauert etwa 10 Minuten und ist im kostenlosen Tarif von Cloudflare möglich. Die Knöpfe bei Cloudflare können leicht anders heißen.</p>
+<ol>
+<li><b>Anmelden.</b> Öffne <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">dash.cloudflare.com</a> und leg ein kostenloses Konto an oder melde dich an.</li>
+<li><b>Datenbank anlegen.</b> Links „Storage &amp; Databases“, dann „D1“, dann „Create“. Name: <code>live-chart</code>. Mehr ist nicht nötig.</li>
+<li><b>Worker anlegen.</b> Links „Compute (Workers)“, dann „Create“ und „Start with Hello World“. Name: <code>live-chart</code>. Auf „Deploy“ klicken.</li>
+<li><b>Programm einfügen.</b> Auf „Edit code“ klicken, alles darin löschen, den Code von hier einfügen und wieder auf „Deploy“ klicken.<br><button id="c">Code kopieren</button> <small id="m"></small></li>
+<li><b>Datenbank verbinden.</b> Beim Worker auf „Bindings“, „Add binding“, „D1 database“. Name der Variable: <code>DB</code> (genau so, groß). Datenbank: <code>live-chart</code>. Speichern.</li>
+<li><b>Jede Minute prüfen lassen.</b> Beim Worker auf „Settings“, „Trigger Events“, „Add“, „Cron Triggers“. Eintragen: <code>* * * * *</code></li>
+<li><b>Verbinden.</b> Kopiere die Adresse des Workers, sie endet auf <code>.workers.dev</code>. Im Chart: Menü ⋯, „Handy-Alarme &amp; Abgleich“, Adresse einfügen, „Verbinden“. Mach das gleich nach dem Einrichten: Der Dienst gehört dem ersten Gerät, das sich verbindet.</li>
+<li><b>Handy dazunehmen.</b> Im selben Fenster den Kopplungs-Link kopieren und auf dem Handy öffnen. Dort „Alarme hier einschalten“ und einen Probe-Alarm schicken.</li>
+</ol>
+<p>Fragen? Mach ein Bild von der Stelle, an der du hängst, und schick es Claude.</p>
+<script>document.getElementById("c").onclick=async()=>{const m=document.getElementById("m");try{const r=await fetch("dienst/worker.js",{cache:"no-cache"});if(!r.ok)throw 0;await navigator.clipboard.writeText(await r.text());m.textContent="✓ kopiert"}catch(e){m.textContent="Kopieren ging nicht – bitte noch einmal versuchen"}}</script>
+</body></html>

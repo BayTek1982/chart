@@ -123,6 +123,6 @@ const bitstamp={id:"bitstamp",name:"Bitstamp Spot",short:"Bitstamp",perp:false,q
   ws:{url:()=>"wss://ws.bitstamp.net",quiet:true,sub:(k,sym)=>k.send(JSON.stringify({event:"bts:subscribe",data:{channel:"live_trades_"+sym.toLowerCase()+"usd"}})),ping:k=>k.send(JSON.stringify({event:"bts:heartbeat"})),
     msg(d,sym,tf,sock){const m=JSON.parse(d);return m.event==="trade"&&m.data?build(sock,bitstamp,sym,tf,{t:Math.floor(+m.data.microtimestamp/1e3)||+m.data.timestamp*1e3,p:+m.data.price,q:+m.data.amount}):null}}};
 const all={bybit,binf,bitget,hl,bingx,coinbase,bitstamp},byName={};Object.values(all).forEach(a=>{byName[a.name]=a});
-return{all,byName,MS,get:id=>all[id]||null,src:name=>byName[name]||null};
+return{all,byName,MS,hlCoin:hlName,get:id=>all[id]||null,src:name=>byName[name]||null};
 })();
 if(typeof module!=="undefined")module.exports=EX;

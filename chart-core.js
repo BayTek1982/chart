@@ -207,10 +207,12 @@ function orderBlocks(k,ev,n){const out=[];
 // 3. Orderblock = ganze Sweep-Kerze (Hoch bis Tief), läuft nach rechts
 // 4. Preis kommt zurück: Docht rein und Schluss nicht zu tief drin = gültig (Signal bei der ersten Ablehnung), Zone bleibt bestehen.
 //    Ungültig (Zone verschwindet wie bei TradingView): Schluss jenseits der Zone, Docht über die Zone (neuer Sweep), Schluss zu tief in der Zone.
-function lsobs(k,L,c){const n=k.length,pv=G.pivots(k,L),deep=Math.max(5,Math.min(100,+c.tief||50))/100,out=[];
+//    Die laufende Kerze zählt weder als Gegenkerze noch als Signal (sonst käme und ginge der Kasten); nur ein Docht über die Zone gilt sofort.
+function openBar(k,tf){const n=k.length;if(n<3)return false;let st=Infinity;for(let i=Math.max(1,n-6);i<n;i++)st=Math.min(st,k[i].t-k[i-1].t);if(tf==="1M"){const d=new Date(k[n-1].t);return Date.now()<Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)}return Date.now()<k[n-1].t+st}
+function lsobs(k,L,c,live){const n=k.length,nc=live?n-1:n,pv=G.pivots(k,L),deep=Math.max(5,Math.min(100,+c.tief||50))/100,out=[];
   // mH/mL: höchstes Hoch bzw. tiefstes Tief seit dem letzten Swing-Punkt – nur eine Kerze, die darüber hinausgeht, holt noch Liquidität ab
   let hi=0,li=0,lH=null,lL=null,mH=-Infinity,mL=Infinity;const PH=pv.ph.slice().sort((a,b)=>a.i-b.i),PL=pv.pl.slice().sort((a,b)=>a.i-b.i);
-  for(let i=1;i<n-2;i++){
+  for(let i=1;i<nc-2;i++){
     while(hi<PH.length&&PH[hi].i+L<i){const p=PH[hi++];lH=p.p;mH=-Infinity;for(let j=p.i+1;j<i;j++)mH=Math.max(mH,k[j].h)}
     while(li<PL.length&&PL[li].i+L<i){const p=PL[li++];lL=p.p;mL=Infinity;for(let j=p.i+1;j<i;j++)mL=Math.min(mL,k[j].l)}
     const q=k[i],sH=lH!=null&&q.h>Math.max(lH,mH),sL=lL!=null&&q.l<Math.min(lL,mL);mH=Math.max(mH,q.h);mL=Math.min(mL,q.l);
@@ -219,6 +221,7 @@ function lsobs(k,L,c){const n=k.length,pv=G.pivots(k,L),deep=Math.max(5,Math.min
     if(sL&&a.c>a.o&&b.c>b.o&&a.l>=q.l&&b.l>=q.l)out.push({t:1,i,top:q.h,bot:q.l,conf:i+2})}
   for(const o of out){const rg=o.top-o.bot;
     for(let j=o.conf+1;j<n;j++){const q=k[j];
+      if(j>=nc){if(o.t===-1?q.h>o.top:q.l<o.bot){o.end=j;o.why="neuer Sweep"}break}
       if(o.t===-1){if(q.h<o.bot)continue;
         if(q.c>o.top){o.end=j;o.why="nicht respektiert";break}if(q.h>o.top){o.end=j;o.why="neuer Sweep";break}
         if(q.c>o.bot+deep*rg){o.end=j;o.why="zu tief rein";break}if(o.sig==null)o.sig=j}
@@ -245,7 +248,7 @@ function compute(k,cfg,tf,ext){const L=cfg.pivot.auto?(PIV[tf]||10):Math.max(2,+
   if(cfg.fvg.on)I.fvg=fvgs(k,Math.max(1,+cfg.fvg.n||4),I.atr,cfg.fvg.shrink!==false,cfg.fvg.dir);
   if(cfg.rsic.on)I.rsic=rsi(c,Math.max(2,+cfg.rsic.len||14));
   if(cfg.ob.on)I.ob=orderBlocks(k,I.ms.ev,Math.max(1,+cfg.ob.n||3));
-  if(cfg.lsob.on)I.lsob=lsobs(k,+cfg.lsob.pv>0?Math.max(2,+cfg.lsob.pv):L,cfg.lsob);
+  if(cfg.lsob.on)I.lsob=lsobs(k,+cfg.lsob.pv>0?Math.max(2,+cfg.lsob.pv):L,cfg.lsob,openBar(k,tf));
   if(ext){if(cfg.risk.on&&ext.risk)Object.assign(I,{risk:ext.risk,riskTab:ext.riskTab,riskNow:ext.riskNow});if(cfg.heat.on&&ext.heat)Object.assign(I,{heat:ext.heat,heatTh:ext.heatTh,heatAvg:ext.heatAvg,heatNow:ext.heatNow})}
   if(cfg.vp.on&&cfg.vp.range!=="vis"){const n=+cfg.vp.range||200;I.vpFix=vprofile(k,k.length-n,k.length-1,+cfg.vp.rows||60,+cfg.vp.va||70)}
   return I}

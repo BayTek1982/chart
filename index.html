@@ -110,6 +110,7 @@ input[type=checkbox]{accent-color:var(--gold);width:18px;height:18px}
 .indT .ic .gear{position:absolute;top:1px;right:1px;border:0;background:none;color:var(--muted);font-size:1rem;line-height:1;padding:6px;cursor:pointer;border-radius:8px}.indT .ic .gear:hover{color:var(--fg);background:var(--panel)}
 .indT .ic .dot{position:absolute;top:9px;left:9px;width:8px;height:8px;border-radius:50%;background:var(--line)}.indT .ic.on .dot{background:var(--up)}
 .indBk{width:100%;text-align:left;margin-bottom:4px}.indHint{font-size:.72rem;color:var(--muted);margin:6px 2px 0}
+.dnM{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:12px}.dnB{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;width:min(520px,100%);max-height:calc(100dvh - 24px);overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:.9rem}.dnB h3{margin:0;font-size:1.1rem;display:flex;justify-content:space-between;align-items:center;gap:8px}.dnB h4{margin:16px 0 4px;font-size:.95rem}.dnB p{margin:6px 0;color:var(--muted);line-height:1.45}.dnB input[type=url]{width:100%;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit;margin:6px 0}.dnB .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.dnB .btn{padding:9px 13px}.dnB .ok{color:var(--up);font-weight:600}.dnB .no{color:var(--down);font-weight:600}
 #bakBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:55;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:var(--panel);color:var(--fg);border:1px solid var(--gold);border-radius:12px;padding:9px 12px;box-shadow:0 8px 26px rgba(0,0,0,.35);font-size:.86rem;font-weight:600;width:max-content;max-width:calc(100vw - 24px)}#bakBar span{display:flex;gap:8px;align-items:center}#bakBar .btn{padding:7px 12px}
 #toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:max-content;max-width:min(720px,calc(100vw - 24px))}
 .toast{background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:9px;font-weight:600;font-size:.88rem;z-index:50;pointer-events:none}
@@ -412,6 +413,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
       <button class="btn ghost" id="colBtn">🎨<span class="ml"> Farben &amp; Anzeige …</span></button>
       <button class="btn ghost" id="kbBtn">⌨<span class="ml"> Tastenkürzel</span></button>
       <button class="btn ghost" id="otMBtn">🗂<span class="ml"> Objektbaum</span></button>
+      <button class="btn ghost" id="dnBtn">☁<span class="ml"> Handy-Alarme &amp; Abgleich</span></button>
       <button class="btn ghost" id="bakSave">💾<span class="ml"> Sicherung speichern</span></button>
       <button class="btn ghost" id="bakLoad">📂<span class="ml"> Sicherung einspielen</span></button>
       <a class="btn ghost" href="boersen-test.html" target="_blank" rel="noopener">🧪<span class="ml"> Börsen-Test (welche Börse ist erreichbar?)</span></a>
@@ -448,7 +450,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 </div>
 
 <script src="gz-core.js?v=3"></script>
-<script src="ex.js?v=5"></script>
+<script src="ex.js?v=6"></script>
 <script src="chart-core.js?v=66"></script>
 <script src="tools2.js?v=1"></script>
 <script>
@@ -917,7 +919,7 @@ function rLblX(px,w,pad){LWN=Math.max(LWN,w);const lx=L.X(S.k.length-1)+S.lblN*L
 const thIsDark=t=>t==="dunkel"||!!(PRESETS[t]&&PRESETS[t].dark),thIsLight=t=>t==="hell"||!!(PRESETS[t]&&!PRESETS[t].dark);
 function thIcon(){const i=document.getElementById("thIc");if(i)i.innerHTML=tIco(dark()?"uSun":"uMoon","")}
 // erstes Zeichen (Emoji) der Knöpfe durch das passende Linien-Symbol ersetzen
-function uIcons(){const M={layBtn:"uLay",alBtn:"uBell",wlBtn:"uStar",indBtn:"uInd",anaBtn:"uAna",shareBtn:"uLink",pngBtn:"uImg",refresh:"uRef",colBtn:"uCol",kbBtn:"uKey",otMBtn:"uTree",bakSave:"uSave",bakLoad:"uLoad"};
+function uIcons(){const M={layBtn:"uLay",alBtn:"uBell",wlBtn:"uStar",indBtn:"uInd",anaBtn:"uAna",shareBtn:"uLink",pngBtn:"uImg",refresh:"uRef",colBtn:"uCol",dnBtn:"uSync",kbBtn:"uKey",otMBtn:"uTree",bakSave:"uSave",bakLoad:"uLoad"};
   const put=(b,k)=>{if(!b||b.querySelector(".tico"))return;const t=b.firstChild;if(t&&t.nodeType===3)t.remove();b.insertAdjacentHTML("afterbegin",tIco(k,""))};
   for(const id in M)put(document.getElementById(id),M[id]);document.querySelectorAll("#moreMenu a.btn").forEach(a=>put(a,/test/.test(a.getAttribute("href"))?"uTest":"uScan"))}
 function themeToggle(){const d=dark();if(THM!=="auto")LS(d?"blcThD":"blcThL",THM);let n=LS(d?"blcThL":"blcThD");if(!(d?thIsLight(n):thIsDark(n)))n=d?"hell":"dunkel";THM=n;colSave();
@@ -1186,6 +1188,7 @@ Object.assign(TICON,(()=>{const p=(s,x="")=>`<path d="${s}"${x}/>`,c=(x,y,r,f)=>
   uCol:p("M12 3.500a8.500 8.500 0 0 0 0 17c1.500 0 2-1 1.500-2.200-.6-1.500.3-2.800 2-2.800h2c2 0 3-1.500 3-3.500 0-4.700-3.800-8.500-8.500-8.500z")+c(8,11,1.200,1)+c(11,7.500,1.200,1)+c(15.500,8.500,1.200,1),
   uKey:p("M2.500 6.500h19v11h-19zM6 10h.01M9.500 10h.01M13 10h.01M16.500 10h.01M7.500 14h9"),uTree:p("M4 4h6v5H4zM14 10h6v4h-6zM14 17h6v4h-6zM7 9v10h7M7 12h7"),
   uSave:p("M12 3.500v11M8 10.500l4 4 4-4M4 15.500v5h16v-5"),uLoad:p("M12 14.500v-11M8 7.500l4-4 4 4M4 15.500v5h16v-5"),uTest:p("M9.500 3.500h5M10.500 3.500v6l-6 10a1 1 0 0 0 .9 1.500h13.200a1 1 0 0 0 .9-1.500l-6-10v-6M7.500 15.500h9"),
+  uSync:p("M7 17.500a4.500 4.500 0 0 1-.500-9A6 6 0 0 1 18 9.500a4 4 0 0 1-.500 8M12 12v8M9 17l3 3 3-3"),
   uScan:p("M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z")}})());
 const tIco=(id,fb)=>TICON[id]?`<svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TICON[id]}</svg>`:fb;
 uIcons();
@@ -2978,7 +2981,8 @@ function bsVP(th){const c=xcfg("bsi"),R=BS.R;if(!c.vpOn||!R.M.vp||!L)return;cons
 <script src="mcvd.js?v=3"></script>
 <script src="dw.js?v=13"></script>
 <script src="wl.js?v=24"></script>
-<script src="al.js?v=6"></script>
+<script src="al.js?v=7"></script>
 <script src="split.js?v=1"></script>
+<script src="dienst.js?v=1"></script>
 </body>
 </html>

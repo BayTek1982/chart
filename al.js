@@ -16,7 +16,7 @@ function okA(a){if(!a||typeof a!=="object")return null;const n=v=>typeof v==="nu
   o.trig=TRIG[a.trig]?a.trig:(a.once===false?"every":"once");o.once=o.trig==="once";o.tf=(o.ind?ITF:ATF)[a.tf]?a.tf:(o.ind?"1h":"15m");if(o.ind&&o.trig!=="once")o.trig="every";
   if(n(a.exp)&&a.exp>0)o.exp=a.exp;o.min=n(+a.min)&&+a.min>0?Math.min(1440,+a.min):15;o.dir=DIR[a.dir]?a.dir:"any";
   if(Array.isArray(a.more)){const m=a.more.filter(m=>m&&(m.c==="gt"||m.c==="lt")&&n(+m.p)&&+m.p>0).slice(0,3).map(m=>({c:m.c,p:+m.p}));if(m.length)o.more=m}
-  if(n(a.lb))o.lb=a.lb;return o}
+  if(n(a.lb))o.lb=a.lb;if(n(a.neu))o.neu=a.neu;return o}
 let A=ld("blcAlarms",[]),LOG=ld("blcAlarmLog",[]),last={},lastD={},form=null,reg=null;
 A=(Array.isArray(A)?A:[]).map(okA).filter(Boolean);if(!Array.isArray(LOG))LOG=[];
 const hist={},st={},cb={},FRESH=new Set(); // FRESH = in dieser Sitzung angelegte/geänderte Alarme: melden sofort, wenn die Bedingung schon erfüllt ist // Kursverlauf je Coin (für „bewegt sich um“), letzter Zustand je Alarm, Kerzenschluss-Merker
@@ -130,21 +130,22 @@ function draw(){const b=$("alBody");if(!b)return;const cur=S.kO&&S.kO.length?S.k
   const dl=(S.dw||[]).filter(d=>d.alarm);if(dl.length)h+=`<div class="wlSec">Linien-Alarme ${esc(S.sym)}</div>`+dl.map(d=>`<div class="alR"><div class="tx">${{tl:"Trendlinie",hl:"Horizontale Linie",ray:"Strahl"}[d.type]} bei <b>${F(lineVal(d,Date.now()))}</b></div><button data-dl="${d.id}" title="Alarm entfernen">✕</button></div>`).join("");
   h+=`</div>`;
   if(LOG.length)h+=`<div class="wlSec">Zuletzt ausgelöst</div>`+LOG.slice(0,8).map(l=>`<div class="alLog"><small>${new Date(l.t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small> ${esc(l.title)} <small>${esc(l.body)}</small></div>`).join("")+`<button class="btn ghost" data-a="logdel" style="margin-top:6px">Verlauf leeren</button>`;
-  h+=`<p class="wlE">Alarme laufen, solange die Seite (oder die App) geöffnet ist – auch im Hintergrund-Tab. Ganz geschlossen gibt es keine Meldung; dafür bräuchte es einen Server.</p>`;
+  if(window.dienstAn&&dienstAn())h+=`<p class="wlE">✓ Der Hintergrunddienst prüft deine Kurs-, Indikator- und Linien-Alarme jede Minute, auch wenn die App zu ist. Listen-Alarme laufen nur bei geöffneter Seite.</p>`;
+  else h+=`<p class="wlE"><button class="btn ghost" data-a="dienst">Alarme auch bei geschlossener App …</button></p><p class="wlE">Alarme laufen, solange die Seite (oder die App) geöffnet ist – auch im Hintergrund-Tab. Ganz geschlossen gibt es ohne den Hintergrunddienst keine Meldung.</p>`;
   b.innerHTML=h}
 function setup(){const b=$("alBody");
   b.addEventListener("click",async e=>{const t=e.target.closest("button,input[type=checkbox]");if(!t)return;sync();const d=t.dataset,cur=S.kO&&S.kO.length?S.kO[S.kO.length-1].c:0;
     if(d.a==="neu"){form={sym:S.sym,c:"x",p:cur?+cur.toPrecision(6):"",trig:"once",tf:"15m",min:15,dir:"any",exp:"",note:"",more:[]};perm()}
     if(d.a==="madd"){(form.more=form.more||[]).push({c:"gt",p:cur?+cur.toPrecision(6):""})}
     if(d.mrm!=null){form.more.splice(+d.mrm,1)}
-    if(d.a==="perm"){await perm()}
+    if(d.a==="perm"){await perm()}if(d.a==="dienst"){window.dienstAuf&&dienstAuf();return}
     if(d.a==="abbr")form=null;
     if(d.a==="save"){const o=okA({...form,id:form.id||Date.now(),sym:form.lst?undefined:String(form.sym||"").trim().toUpperCase().replace(/^[A-Z]+:/,"").replace(/(USDT)?(\.P)?$/,""),p:parseFloat(String(form.p).replace(",",".")),min:parseFloat(form.min),on:true,
         more:(form.more||[]).map(m=>({c:m.c,p:parseFloat(String(m.p).replace(",","."))})),lb:undefined});
       if(!o||!(o.p>0)){toast(form.lst?"Bitte einen Wert angeben":"Bitte Coin und Wert angeben");return}if(o.exp&&o.exp<Date.now()){toast("Das Ablaufdatum liegt in der Vergangenheit");return}
-      if(form.i!=null&&A[form.i]){o.hits=A[form.i].hits||0;A[form.i]=o}else A.push(o);Object.keys(st).forEach(k=>{if(k.startsWith(o.id+"|"))delete st[k]});FRESH.add(o.id);saveA();form=null;toast("Alarm gespeichert");if(o.ind)setTimeout(indPoll,500)}
+      if(form.i!=null&&A[form.i]){o.hits=A[form.i].hits||0;A[form.i]=o}else A.push(o);o.neu=Date.now();Object.keys(st).forEach(k=>{if(k.startsWith(o.id+"|"))delete st[k]});FRESH.add(o.id);saveA();form=null;toast("Alarm gespeichert");if(o.ind)setTimeout(indPoll,500)}
     if(d.a==="logdel"){LOG=[];saveL()}
-    if(d.on!=null){A[+d.on].on=t.checked;saveA()}
+    if(d.on!=null){A[+d.on].on=t.checked;if(t.checked)A[+d.on].neu=Date.now();saveA()}
     if(d.rm!=null){A.splice(+d.rm,1);saveA()}
     if(d.ed!=null){const a=A[+d.ed];form={...a,more:(a.more||[]).map(m=>({...m})),exp:a.exp||"",i:+d.ed,_c:a.c}}
     if(d.dl!=null){const x=(S.dw||[]).find(z=>String(z.id)===d.dl);if(x){x.alarm=false;try{saveDw()}catch(_){}}}
@@ -152,6 +153,11 @@ function setup(){const b=$("alBody");
   // Bedingung oder Auslöser gewechselt → Formular passt seine Felder an
   b.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.re&&form){sync();const CL=form.lst?LCOND:COND;if(!CL[form.c]&&(form.lst||!ICOND[form.c]))form.c=Object.keys(CL)[0];if(ICOND[form.c]&&!form.lst&&form.trig!=="once"&&form.trig!=="every")form.trig="once";if(form.c==="mv"||form.c==="chgU"||form.c==="chgD"){if(!(parseFloat(form.p)<=100))form.p=form.c==="mv"?2:5}const grp=c=>/^rsi/.test(c)?"r":/^(ema|sma)/.test(c)?"m":/^macd/.test(c)?"d":"k";if(ICOND[form.c]&&!form.lst&&grp(form.c)!==grp(form._c||"x")){form.p=/^rsi/.test(form.c)?(form.c==="rsiU"?70:30):/^macd/.test(form.c)?1:21;if(!ITF[form.tf])form.tf="1h"}else if(!ICOND[form.c]&&form._c&&ICOND[form._c]){const cur=S.kO&&S.kO.length?S.kO[S.kO.length-1].c:0;form.p=cur?+cur.toPrecision(6):""}form._c=form.c;draw()}})}
 window.alShow=()=>{draw()};window.alPerm=perm;
+addEventListener("storage",e=>{if(e.key!=="blcAlarms"||!e.newValue||form)return;try{const n=JSON.parse(e.newValue);if(Array.isArray(n)){A=n.map(okA).filter(Boolean);if(open())draw()}}catch(x){}});
+// Schnittstelle zum Hintergrunddienst (dienst.js): Alarme, die er prüfen kann, und was er schon gemeldet hat
+window.alDienst={busy:()=>!!form,liste:()=>A.filter(a=>a.on&&a.sym&&!a.lst&&!(a.c==="mv"&&a.min>240)).map(a=>({id:a.id,v:[a.c,a.p,a.trig,a.tf,a.min,a.dir,a.exp,JSON.stringify(a.more||0),a.neu||0].join("|"),sym:a.sym,c:a.c,p:a.p,ind:!!a.ind,trig:a.trig,tf:a.tf,min:a.min,dir:a.dir,exp:a.exp,more:a.more,note:a.note,txt:desc(a)})),
+  gemeldet(m){const t0=LOG.find(l=>l.title===m.titel&&Math.abs(l.t-m.t)<12e4),a=A.find(a=>String(a.id)===m.al);if(!t0){LOG.unshift({t:m.t,title:m.titel,body:m.body});LOG.sort((x,y)=>y.t-x.t);saveL()}
+    if(a&&!t0)a.hits=(a.hits||0)+1;if(a&&a.on&&a.trig==="once"&&!(a.neu>m.t))a.on=false;if(a)saveA();if(open()){sync();draw()}}};
 // Alarm direkt am Preis anlegen (aus der Linien-Leiste)
 window.alNew=p=>{form={sym:S.sym,c:"x",p:+(+p).toPrecision(6),trig:"once",tf:"15m",min:15,dir:"any",exp:"",note:"",more:[]};if(open())draw();else showSide("al");perm()};
 // Alarm auf eine ganze Watchlist (aus dem Listen-Menü)

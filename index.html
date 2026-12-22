@@ -446,7 +446,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 </div>
 
 <script src="gz-core.js?v=3"></script>
-<script src="ex.js?v=4"></script>
+<script src="ex.js?v=5"></script>
 <script src="chart-core.js?v=65"></script>
 <script src="tools2.js?v=1"></script>
 <script>
@@ -969,7 +969,7 @@ let PCREQ="";function ovPct(){const el=$("ovPc");if(!el||!S.k.length)return;cons
   if(b==null&&(KSTEP[S.tf]||0)<864e5){const t0=Math.floor(Date.now()/864e5)*864e5,k=S.kO;for(let i=k.length-1;i>=0&&k[i].t>=t0;i--)b=k[i].o}
   if(b==null&&S.mkt==="k"&&window.wlQuotesOnce&&PCREQ!==S.sym){PCREQ=S.sym;wlQuotesOnce()}
   if(b==null||!(b>0)||!(p>0)){el.textContent="";return}const v=(p/b-1)*100,t=(v>=0?"+":"")+v.toFixed(2).replace(".",",")+" %";if(el.textContent!==t){el.textContent=t;el.className="ovPc "+(v>=0?"up":"dn")}}
-function legend(){$("ovL").innerHTML=S.indHide?`<span style="opacity:.7">Indikatoren verborgen (👁)</span>`:legendItems().map(x=>`<span style="color:${x.col}">${esc(x.t)}</span>`).join("");$("ovT").innerHTML=`<button class="ovTg" id="ovTg" title="Infozeilen ein-/ausklappen">${S.ovZu?"▸":"▾"}</button>${window.wlFlagBtn?wlFlagBtn():""}${esc(S.mkt==="k"?S.sym+"/USDT":S.sym)}${symName(S.sym,S.mkt)?`<span class="nmI">${esc(symName(S.sym,S.mkt))}</span>`:""}<span class="ovPc" id="ovPc"></span><small>${TFLAB[S.tf]} · ${esc(S.src)} · ${esc(curText())}</small><a class="tvl" href="${tvUrl()}" target="_blank" rel="noopener" title="In TradingView öffnen">↗ TV</a>`;
+function legend(){$("ovL").innerHTML=S.indHide?`<span style="opacity:.7">Indikatoren verborgen (👁)</span>`:legendItems().map(x=>`<span style="color:${x.col}">${esc(x.t)}</span>`).join("");$("ovT").innerHTML=`<button class="ovTg" id="ovTg" title="Infozeilen ein-/ausklappen">${S.ovZu?"▸":"▾"}</button>${window.wlFlagBtn?wlFlagBtn():""}${esc(S.mkt==="k"?(isPair(S.sym)?S.sym:S.sym+"/"+((EX.src(S.src)||{}).q||"USDT")):S.sym)}${symName(S.sym,S.mkt)?`<span class="nmI">${esc(symName(S.sym,S.mkt))}</span>`:""}<span class="ovPc" id="ovPc"></span><small>${TFLAB[S.tf]} · ${esc(S.src)} · ${esc(curText())}</small><a class="tvl" href="${tvUrl()}" target="_blank" rel="noopener" title="In TradingView öffnen">↗ TV</a>`;
   document.querySelectorAll("#curSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.cur===S.cur));
   setTitle(`${S.sym} ${TFLAB[S.tf]} · Live-Chart`)}
 // Tab-Titel: in der geteilten Ansicht zeigt der Tab immer das erste Fenster (oben links)
@@ -1437,7 +1437,7 @@ function sugList(q){const Q=norm(q),out=[];if(!Q)return out;const seen=new Set()
   S.list.a.forEach((x,i)=>{const sc=score(x.s.replace(/\..*$/,""),x.n);if(sc<9)out.push({s:x.s,m:"a",n:x.n||"Aktie / Index",sc,r:5000+i})});
   return out.sort((a,b)=>a.sc-b.sc||a.r-b.r).slice(0,30)}
 function showSug(){const q=$("sym").value.trim();if(!q){$("sug").hidden=true;return}const m=sugList(q);sugI=m.length?0:-1;
-  $("sug").innerHTML=m.length?m.map((x,i)=>`<button data-s="${esc(x.s)}" data-m="${x.m}" class="${i===0?"on":""}"><b>${x.m==="k"&&window.wlFlag&&wlFlag(x.s)?`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${wlFlag(x.s)};margin-right:6px"></i>`:""}${esc(x.s)}${x.pair?"":x.m==="k"?(x.ex==="bin"?"<small>USDT</small>":"<small>USDT.P</small>"):""}</b><small>${esc(x.n)}${x.g?" · "+esc(x.g):""}${x.pair?' · <span class="exT">Kreuzkurs</span>':x.m==="a"?" · Aktie":x.ex==="okx"?' · <span class="exT okx">OKX Perp</span>':EX.get(x.ex)?` · <span class="exT okx">${esc(EX.get(x.ex).name)}</span>`:' · <span class="exT">Binance Spot</span>'}</small></button>`).join(""):`<div class="sugE">Suche „${esc(q)}“ …</div>`;
+  $("sug").innerHTML=m.length?m.map((x,i)=>`<button data-s="${esc(x.s)}" data-m="${x.m}" class="${i===0?"on":""}"><b>${x.m==="k"&&window.wlFlag&&wlFlag(x.s)?`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${wlFlag(x.s)};margin-right:6px"></i>`:""}${esc(x.s)}${x.pair?"":x.m==="k"?(x.ex==="bin"?"<small>USDT</small>":(EX.get(x.ex)||{}).q?`<small>${EX.get(x.ex).q}</small>`:"<small>USDT.P</small>"):""}</b><small>${esc(x.n)}${x.g?" · "+esc(x.g):""}${x.pair?' · <span class="exT">Kreuzkurs</span>':x.m==="a"?" · Aktie":x.ex==="okx"?' · <span class="exT okx">OKX Perp</span>':EX.get(x.ex)?` · <span class="exT okx">${esc(EX.get(x.ex).name)}</span>`:' · <span class="exT">Binance Spot</span>'}</small></button>`).join(""):`<div class="sugE">Suche „${esc(q)}“ …</div>`;
   $("sug").hidden=false;
   // Namenssuche (z. B. „Bitcoin“) über CoinGecko, nur Coins, die es an der Börse gibt
   const Q=norm(q);if(Q.length>=3&&Q!==geQ){clearTimeout(geT);geT=setTimeout(async()=>{geQ=Q;try{const j=await getJSON("https://api.coingecko.com/api/v3/search?query="+encodeURIComponent(q),8000);
@@ -2948,7 +2948,7 @@ function bsVP(th){const c=xcfg("bsi"),R=BS.R;if(!c.vpOn||!R.M.vp||!L)return;cons
 <script src="bps.js?v=11"></script>
 <script src="mcvd.js?v=3"></script>
 <script src="dw.js?v=13"></script>
-<script src="wl.js?v=23"></script>
+<script src="wl.js?v=24"></script>
 <script src="al.js?v=6"></script>
 <script src="split.js?v=1"></script>
 </body>

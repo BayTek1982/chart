@@ -12,8 +12,9 @@ const pj=(u,body,ms)=>gj(u,ms,{method:"POST",headers:{"Content-Type":"applicatio
 const MS={"1m":6e4,"3m":18e4,"5m":3e5,"15m":9e5,"30m":18e5,"1h":36e5,"2h":72e5,"4h":144e5,"12h":432e5,"1d":864e5,"1w":6048e5,"1M":2592e6};
 const num=v=>{const n=+v;return isFinite(n)?n:null};
 const asc=a=>{const m=new Map();a.forEach(x=>{if(x&&x.t>0&&x.c>0)m.set(x.t,x)});return[...m.values()].sort((a,b)=>a.t-b.t)};
-// Märkte, die keine Kryptowährung sind, an bekannten Kürzeln erkennen (nur für die Beschriftung in der Suche)
-const FX=/^(EUR|GBP|AUD|NZD|CAD|CHF|JPY|USDJPY|USDCHF|USDCAD|EURUSD|GBPUSD|AUDUSD|NZDUSD|EURJPY|GBPJPY|EURGBP)$/,MET=/^(XAU|XAUT|PAXG|XAG|XPT|XPD|GOLD|SILVER|COPPER|WTI|BRENT|OIL|USOIL|UKOIL|NATGAS|CL)$/,IDX=/^(SPX|SPX500|SP500|US500|NDX|NAS100|NASDAQ100|US100|US30|DJI|DAX|GER40|DE40|UK100|JP225|NIKKEI|HK50|VIX|DXY|USDX)$/;
+// Märkte, die keine Kryptowährung sind, an bekannten Kürzeln erkennen (nur für die Beschriftung in der Suche).
+// „SPX“ fehlt mit Absicht: an Kryptobörsen ist das der Coin SPX6900, der Index heißt dort SP500 / SPX500
+const FX=/^(EUR|GBP|AUD|NZD|CAD|CHF|JPY|USDJPY|USDCHF|USDCAD|EURUSD|GBPUSD|AUDUSD|NZDUSD|EURJPY|GBPJPY|EURGBP)$/,MET=/^(XAU|XAUT|PAXG|XAG|XPT|XPD|GOLD|SILVER|COPPER|WTI|BRENT|OIL|USOIL|UKOIL|NATGAS|CL)$/,IDX=/^(SPX500|SP500|US500|NDX|NAS100|NASDAQ100|US100|US30|DJI|DAX|GER40|DE40|UK100|JP225|NIKKEI|HK50|VIX|DXY|USDX)$/;
 const grp=s=>FX.test(s)?"Forex":MET.test(s)?"Rohstoff":IDX.test(s)?"Index":"";
 const chg=(p,o)=>({ch:o>0?(p/o-1)*100:null,d:o>0?p-o:null});
 
@@ -38,10 +39,13 @@ const binf={id:"binf",name:"Binance Futures",short:"Binance Fut.",perp:true,tfs:
 const BGI={"1m":"1m","3m":"3m","5m":"5m","15m":"15m","30m":"30m","1h":"1H","2h":"2H","4h":"4H","12h":"12Hutc","1d":"1Dutc","1w":"1Wutc","1M":"1Mutc"};
 const bitget={id:"bitget",name:"Bitget Perp",short:"Bitget",perp:true,tfs:Object.keys(BGI),tv:s=>"BITGET:"+s+"USDT.P",
   async kl(sym,tf,limit,end){const q=`symbol=${sym}USDT&productType=USDT-FUTURES&granularity=${BGI[tf]}`,row=r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]});
-    // aktuelle Kerzen: bis 1000 je Abruf; ältere über die Historie (200 je Abruf)
-    if(!end){const j=await gj(`https://api.bitget.com/api/v2/mix/market/candles?${q}&limit=${Math.min(1000,limit||1000)}`);return j.code==="00000"&&Array.isArray(j.data)?asc(j.data.map(row)):[]}
-    let out=[],e=end;for(let i=0;i<Math.ceil(Math.min(1000,limit||200)/200);i++){const j=await gj(`https://api.bitget.com/api/v2/mix/market/history-candles?${q}&limit=200&endTime=${e}`);const a=j.code==="00000"&&Array.isArray(j.data)?j.data.map(row):[];if(!a.length)break;out=out.concat(a);e=Math.min(...a.map(x=>x.t))-1}
-    return asc(out)},
+    // aktuelle Kerzen: bis 1000 je Abruf, bei großen Zeitrahmen aber nur rund 90 Tage zurück; alles Ältere über die Historie (je Abruf höchstens 200 Kerzen und 90 Tage)
+    const n=Math.min(1000,limit||1000);let out=[],e=end;
+    if(!end){const j=await gj(`https://api.bitget.com/api/v2/mix/market/candles?${q}&limit=${n}`);out=j.code==="00000"&&Array.isArray(j.data)?asc(j.data.map(row)):[];if(out.length>=n||!out.length)return out;e=out[0].t-1}
+    const win=Math.min(200*MS[tf],90*864e5);let miss=0;
+    for(let r=0;r<10&&out.length<n&&miss<2;r++){const e0=e,g=await Promise.all([0,1,2,3].map(i=>gj(`https://api.bitget.com/api/v2/mix/market/history-candles?${q}&limit=200&startTime=${e0-(i+1)*win+1}&endTime=${e0-i*win}`).then(j=>j.code==="00000"&&Array.isArray(j.data)?j.data.map(row):null).catch(()=>null)));
+      let bad=false;for(const a of g){if(!a){bad=true;break}if(!a.length)miss++;else miss=0;out=out.concat(a)}if(bad){if(end&&!out.length)throw new Error("Bitget-Historie nicht erreichbar");break}e=e0-4*win}
+    return asc(out).slice(-n)},
   async tick(){const j=await gj("https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES");return(Array.isArray(j.data)?j.data:[]).filter(x=>/USDT$/.test(x.symbol)).map(x=>{const s=x.symbol.slice(0,-4),p=+x.lastPr,o=+x.openUtc||+x.open24h;return{s,p,o,...chg(p,o),v:+x.usdtVolume||+x.quoteVolume||0,h:num(x.high24h),l:num(x.low24h),g:grp(s)}})},
   ws:{url:()=>"wss://ws.bitget.com/v2/ws/public",sub:(k,sym,tf)=>k.send(JSON.stringify({op:"subscribe",args:[{instType:"USDT-FUTURES",channel:"candle"+BGI[tf],instId:sym+"USDT"}]})),ping:k=>k.send("ping"),
     msg(d){if(d==="pong")return null;const m=JSON.parse(d);if(!m.arg||!Array.isArray(m.data)||!m.data.length)return null;const r=m.data[m.data.length-1];return{t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}}}};
@@ -89,7 +93,8 @@ const bkt=(t,tf)=>{if(tf==="1M"){const d=new Date(t);return Date.UTC(d.getUTCFul
 // kleine Kerzen zu größeren zusammenfassen; die älteste kann unvollständig sein und fällt weg
 function roll(a,tf){const o=[];for(const x of a){const t=bkt(x.t,tf),l=o[o.length-1];if(l&&l.t===t){l.h=Math.max(l.h,x.h);l.l=Math.min(l.l,x.l);l.c=x.c;l.v+=x.v}else o.push({...x,t})}if(o.length>1&&a[0].t!==o[0].t)o.shift();return o}
 // Kerzen seitenweise holen: get(vonMs,bisMs) liefert höchstens „max“ Kerzen des Basis-Zeitrahmens; je 4 Abrufe gleichzeitig. Scheitert eine Seite, bleibt nur der lückenlose neueste Teil
-async function pages(get,base,tf,limit,end,max,cap){const st=MS[base],f=Math.round(MS[tf]/st),e=end||Date.now(),n=Math.min(cap,Math.ceil((limit||1000)*f/max)),res=new Array(n).fill(null);let i=0;
+const MSB={...MS,"6h":216e5};
+async function pages(get,base,tf,limit,end,max,cap){const st=MSB[base],f=Math.round(MS[tf]/st),e=end||Date.now(),n=Math.min(cap,Math.ceil((limit||1000)*f/max)),res=new Array(n).fill(null);let i=0;
   const run=async()=>{while(i<n){const q=i++;const b=e-q*max*st;try{res[q]=await get(b-max*st+1,b)}catch(x){if(q===0)throw x}}};await Promise.all([run(),run(),run(),run()]);
   let out=[];for(const r of res){if(!r)break;out=out.concat(r)}out=asc(out.filter(x=>x.t<=e));return(f>1?roll(out,tf):out).slice(-(limit||1000))}
 // laufende Kerze aus Trades: Start mit der letzten Kerze der Börse, danach zählt jeder Trade {t,p,q} dazu
@@ -97,33 +102,27 @@ async function build(sock,A,sym,tf,tr){if(!tr||!(tr.p>0))return null;const t=bkt
   if(!sock._b){if(!sock._w)sock._w=A.kl(sym,tf,2).then(a=>{sock._b=a[a.length-1]||null}).catch(()=>{});await sock._w;sock._w=null;if(!sock._b||t>sock._b.t)sock._b={t,o:tr.p,h:tr.p,l:tr.p,c:tr.p,v:0}}
   const b=sock._b;if(t<b.t)return null;if(t>b.t)sock._b={t,o:tr.p,h:tr.p,l:tr.p,c:tr.p,v:tr.q||0};else{b.h=Math.max(b.h,tr.p);b.l=Math.min(b.l,tr.p);b.c=tr.p;b.v+=tr.q||0}return{...sock._b}}
 
-// ---------- Kandidaten: noch ausgeblendet (off), bis der Börsen-Test im Browser grün ist ----------
+// (Kraken Futures wurde geprüft und wieder entfernt: Kerzen und Marktliste sind dort für Browser gesperrt, nur der Live-Kurs ging)
 // Coinbase (Spot in US-Dollar)
-const CBG={"1m":"1m","3m":"1m","5m":"5m","15m":"15m","30m":"15m","1h":"1h","2h":"1h","4h":"1h","12h":"1h","1d":"1d","1w":"1d","1M":"1d"};
-const coinbase={id:"coinbase",name:"Coinbase Spot",short:"Coinbase",perp:false,test:true,off:true,tfs:Object.keys(CBG),tv:s=>"COINBASE:"+s+"USD",
-  async kl(sym,tf,limit,end){const base=CBG[tf],g=MS[base]/1e3;return pages(async(a,b)=>{const j=await gj(`https://api.exchange.coinbase.com/products/${sym}-USD/candles?granularity=${g}&start=${new Date(a).toISOString()}&end=${new Date(b).toISOString()}`);
-      return Array.isArray(j)?j.map(r=>({t:+r[0]*1e3,o:+r[3],h:+r[2],l:+r[1],c:+r[4],v:+r[5]})):[]},base,tf,limit,end,299,12)},
+const CBG={"1m":"1m","3m":"1m","5m":"5m","15m":"15m","30m":"15m","1h":"1h","2h":"1h","4h":"1h","12h":"6h","1d":"1d","1w":"1d","1M":"1d"};
+const coinbase={id:"coinbase",name:"Coinbase Spot",short:"Coinbase",perp:false,q:"USD",tfs:Object.keys(CBG),tv:s=>"COINBASE:"+s+"USD",
+  async kl(sym,tf,limit,end){const base=CBG[tf],g=MSB[base]/1e3;return pages(async(a,b)=>{const j=await gj(`https://api.exchange.coinbase.com/products/${sym}-USD/candles?granularity=${g}&start=${new Date(a).toISOString()}&end=${new Date(b).toISOString()}`);
+      return Array.isArray(j)?j.map(r=>({t:+r[0]*1e3,o:+r[3],h:+r[2],l:+r[1],c:+r[4],v:+r[5]})):[]},base,tf,limit,end,299,24)},
   async tick(){const j=await gj("https://api.exchange.coinbase.com/products/spark-lines");return Object.keys(j||{}).filter(k=>/-USD$/.test(k)&&Array.isArray(j[k])&&j[k].length).map(k=>{const a=j[k].slice().sort((x,y)=>x[0]-y[0]),s=k.slice(0,-4),p=+a[a.length-1][4],o=+a[0][3];return{s,p,o,...chg(p,o),v:0,h:Math.max(...a.map(r=>+r[2])),l:Math.min(...a.map(r=>+r[1])),g:""}})},
   ws:{url:()=>"wss://ws-feed.exchange.coinbase.com",quiet:true,sub:(k,sym)=>k.send(JSON.stringify({type:"subscribe",product_ids:[sym+"-USD"],channels:["matches"]})),ping(){},
     msg(d,sym,tf,sock){const m=JSON.parse(d);return m.type==="match"||m.type==="last_match"?build(sock,coinbase,sym,tf,{t:Date.parse(m.time),p:+m.price,q:m.type==="match"?+m.size:0}):null}}};
 // Bitstamp (Spot in US-Dollar)
 const BSG={"1m":60,"3m":180,"5m":300,"15m":900,"30m":1800,"1h":3600,"2h":7200,"4h":14400,"12h":43200,"1d":86400};
-const bitstamp={id:"bitstamp",name:"Bitstamp Spot",short:"Bitstamp",perp:false,test:true,off:true,tfs:Object.keys(MS),tv:s=>"BITSTAMP:"+s+"USD",
-  async kl(sym,tf,limit,end){const base=BSG[tf]?tf:"1d";return pages(async(a,b)=>{const j=await gj(`https://www.bitstamp.net/api/v2/ohlc/${sym.toLowerCase()}usd/?step=${BSG[base]}&limit=1000&start=${Math.ceil(a/1e3)}&end=${Math.floor(b/1e3)}`);
-      return((j&&j.data&&j.data.ohlc)||[]).map(r=>({t:+r.timestamp*1e3,o:+r.open,h:+r.high,l:+r.low,c:+r.close,v:+r.volume}))},base,tf,limit,end,1000,4)},
-  async tick(){const j=await gj("https://www.bitstamp.net/api/v2/ticker/");return(Array.isArray(j)?j:[]).filter(x=>/\/USD$/.test(x.pair||"")).map(x=>{const s=x.pair.slice(0,-4),p=+x.last,o=+x.open_24||+x.open;return{s,p,o,...chg(p,o),v:(+x.volume||0)*p,h:num(x.high),l:num(x.low),g:""}}).filter(x=>x.p>0)},
+const bsL=new Set("BTC ETH XRP SOL LTC BCH LINK XLM ADA DOGE AVAX UNI AAVE SHIB DOT SUI PEPE NEAR HBAR ALGO".split(" "));let bsA=[],bsT=0,bsP=null;
+const bsK=async(sym,step,n,q="")=>{const j=await gj(`https://www.bitstamp.net/api/v2/ohlc/${sym.toLowerCase()}usd/?step=${step}&limit=${n}${q}`);return((j&&j.data&&j.data.ohlc)||[]).map(r=>({t:+r.timestamp*1e3,o:+r.open,h:+r.high,l:+r.low,c:+r.close,v:+r.volume})).sort((x,y)=>x.t-y.t)};
+const bitstamp={id:"bitstamp",name:"Bitstamp Spot",short:"Bitstamp",perp:false,q:"USD",tfs:Object.keys(MS),tv:s=>"BITSTAMP:"+s+"USD",
+  async kl(sym,tf,limit,end){const base=BSG[tf]?tf:"1d";return pages(async(a,b)=>{const k=await bsK(sym,BSG[base],1000,`&start=${Math.ceil(a/1e3)}&end=${Math.floor(b/1e3)}`);if(k.length)bsL.add(sym);return k},base,tf,limit,end,1000,4)},
+  // Die Marktliste sperrt Bitstamp für Browser, Kerzen nicht: Kurs und Tagesänderung kommen deshalb aus der Tageskerze der wichtigsten Coins (dazu jeder, der schon im Chart war), höchstens alle 20 s
+  async tick(){if(Date.now()-bsT<2e4)return bsA;if(bsP)return bsP;return bsP=(async()=>{try{const L=[...bsL],out=[];let i=0,ok=0;const run=async()=>{while(i<L.length){const s=L[i++];try{const k=await bsK(s,86400,2),c=k[k.length-1];ok++;if(c)out.push({s,p:c.c,o:c.o,...chg(c.c,c.o),v:c.v*c.c,h:c.h,l:c.l,g:""});else bsL.delete(s)}catch(e){if(e.status===404||e.status===400)bsL.delete(s)}}};
+      await Promise.all([run(),run(),run(),run(),run()]);if(!ok&&!out.length)throw new Error("Bitstamp antwortet nicht");bsA=out.sort((x,y)=>y.v-x.v);bsT=Date.now();return bsA}finally{bsP=null}})()},
   ws:{url:()=>"wss://ws.bitstamp.net",quiet:true,sub:(k,sym)=>k.send(JSON.stringify({event:"bts:subscribe",data:{channel:"live_trades_"+sym.toLowerCase()+"usd"}})),ping:k=>k.send(JSON.stringify({event:"bts:heartbeat"})),
     msg(d,sym,tf,sock){const m=JSON.parse(d);return m.event==="trade"&&m.data?build(sock,bitstamp,sym,tf,{t:Math.floor(+m.data.microtimestamp/1e3)||+m.data.timestamp*1e3,p:+m.data.price,q:+m.data.amount}):null}}};
-// Kraken Futures (Perpetuals in US-Dollar; Bitcoin heißt dort XBT)
-const KRG={"1m":"1m","3m":"1m","5m":"5m","15m":"15m","30m":"30m","1h":"1h","2h":"1h","4h":"4h","12h":"12h","1d":"1d","1w":"1w","1M":"1d"},krS=s=>"PF_"+(s==="BTC"?"XBT":s)+"USD";
-const krakenf={id:"krakenf",name:"Kraken Futures",short:"Kraken Fut.",perp:true,test:true,off:true,tfs:Object.keys(MS),tv:s=>"KRAKEN:"+(s==="BTC"?"XBT":s)+"USD.PM",
-  async kl(sym,tf,limit,end){const base=KRG[tf];return pages(async(a,b)=>{const j=await gj(`https://futures.kraken.com/api/charts/v1/trade/${krS(sym)}/${base}?from=${Math.floor(a/1e3)}&to=${Math.floor(b/1e3)}`);
-      return((j&&j.candles)||[]).map(r=>({t:+r.time,o:+r.open,h:+r.high,l:+r.low,c:+r.close,v:+r.volume}))},base,tf,limit,end,2000,3)},
-  async tick(){const j=await gj("https://futures.kraken.com/derivatives/api/v3/tickers");return((j&&j.tickers)||[]).filter(x=>/^PF_[A-Z0-9]+USD$/i.test(x.symbol||"")&&!x.suspended).map(x=>{let s=x.symbol.toUpperCase().slice(3,-3);if(s==="XBT")s="BTC";const p=+x.last||+x.markPrice,o=+x.open24h;return{s,p,o,...chg(p,o),v:+x.volumeQuote||0,h:num(x.high24h),l:num(x.low24h),g:grp(s)}}).filter(x=>x.p>0)},
-  ws:{url:()=>"wss://futures.kraken.com/ws/v1",sub:(k,sym)=>{k.send(JSON.stringify({event:"subscribe",feed:"heartbeat"}));k.send(JSON.stringify({event:"subscribe",feed:"trade",product_ids:[krS(sym)]}))},ping(){},
-    msg(d,sym,tf,sock){const m=JSON.parse(d);return m.feed==="trade"&&m.price?build(sock,krakenf,sym,tf,{t:+m.time,p:+m.price,q:+m.qty}):null}}};
-
-const all={bybit,binf,bitget,hl,bingx,coinbase,bitstamp,krakenf},byName={};Object.values(all).forEach(a=>{byName[a.name]=a});
+const all={bybit,binf,bitget,hl,bingx,coinbase,bitstamp},byName={};Object.values(all).forEach(a=>{byName[a.name]=a});
 return{all,byName,MS,get:id=>all[id]||null,src:name=>byName[name]||null};
 })();
 if(typeof module!=="undefined")module.exports=EX;

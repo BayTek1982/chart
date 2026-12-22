@@ -12,7 +12,7 @@ code{background:#1d2633;border-radius:5px;padding:1px 5px;font-size:.84rem}
 <h1>Börsen-Test</h1>
 <p>Prüft in deinem Browser, ob die weiteren Börsen erreichbar sind: Kerzen, Marktliste und Live-Verbindung. Dauert etwa 20 Sekunden. Das Ergebnis kannst du als Bild an Claude schicken.</p>
 <button id="go">Test starten</button><div id="out"></div>
-<script src="ex.js?v=4"></script>
+<script src="ex.js?v=5"></script>
 <script>
 "use strict";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -34,5 +34,5 @@ async function testEx(A){const box=document.createElement("div");box.className="
   const pE=(A.extra||[]).map(async s=>{const l=line(box,s);try{const r=await A.kl(s,"1h",200);r.length?l("ok",`✓ ${r.length} Kerzen · ${fmt(r[r.length-1].c)}`):l("no","keine Kerzen")}catch(e){l("no","✗ "+errTxt(e))}});
   await Promise.all([pK,pT,pW,pZ,...pE])}
 document.getElementById("go").onclick=async()=>{document.getElementById("out").innerHTML="";document.getElementById("go").disabled=true;await Promise.all(Object.values(EX.all).map(testEx));
-  const p=document.createElement("p");p.innerHTML=`Fertig · ${new Date().toLocaleString("de-DE")} · Alles grün = diese Börse funktioniert im Chart. Coinbase, Bitstamp, Kraken und BingX sind dort noch ausgeblendet und kommen erst nach diesem Test dazu.`;document.getElementById("out").appendChild(p);document.getElementById("go").disabled=false};
+  const p=document.createElement("p");p.innerHTML=`Fertig · ${new Date().toLocaleString("de-DE")} · Alles grün = diese Börse funktioniert im Chart. BingX ist im Chart ausgeblendet, weil Kerzen und Marktliste dort für Browser gesperrt sind.`;document.getElementById("out").appendChild(p);document.getElementById("go").disabled=false};
 </script></body></html>

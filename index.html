@@ -629,7 +629,7 @@ async function longData(){const key=S.mkt+":"+S.sym;if(LONG[key])return LONG[key
 // Lange Historie einer Aktie / eines Index aus dem Coin-Scanner (Risiko, Hitze, Wochen-Schlusskurse)
 async function stockLong(sym){const out={e:[],R:null,th:null,wc:null};if(SRIDX===null)SRIDX=await getJSON("https://scanner.kompassapps.de/data/srisk.json?t="+HB()).catch(()=>false);
   const R=SRIDX&&SRIDX.s&&SRIDX.s[sym];if(!R&&S.mkt==="k")return out;if(R){if(R.s!=null&&R.ld>=dayOf(Date.now())-8){R.M={L:SRIDX.model.L,a:0};out.R=R}out.th=R.th||null;out.wc=R.wc||null}
-  try{const j=await getJSON(`https://scanner.kompassapps.de/data/srisk/${encodeURIComponent(sym.replace(/[^A-Za-z0-9.\-]/g,"_"))}.json?t=${HB()}`);out.e=j.d.map(x=>({d:x[0],p:x[1],r:x[2],h:x[3]}))}catch(e){}
+  try{const j=await getJSON(`https://raw.githubusercontent.com/BayTek1982/coin-scanner/srisk-data/${encodeURIComponent(sym.replace(/[^A-Za-z0-9.\-]/g,"_"))}.json?t=${HB()}`);out.e=j.d.map(x=>({d:x[0],p:x[1],r:x[2],h:x[3]}))}catch(e){}
   return out}
 function buildExt(L){const k=S.k,n=k.length;if(!n||!L.e.length)return null;const e=L.e;
   const at=d=>{let a=0,b=e.length-1,r=-1;while(a<=b){const m=(a+b)>>1;if(e[m].d<=d){r=m;a=m+1}else b=m-1}return r};

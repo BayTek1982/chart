@@ -461,7 +461,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=6"></script>
-<script src="chart-core.js?v=66"></script>
+<script src="chart-core.js?v=67"></script>
 <script src="tools2.js?v=1"></script>
 <script>
 "use strict";
@@ -924,7 +924,9 @@ function keepRoom(){if(!S.keepR||!S.view||!L||typeof drag==="undefined"||drag||p
 // Schmaler Chart (Handy hochkant): kurze Beschriftungen, und der Text bleibt immer ganz im Bild – der Preis wird nie abgeschnitten
 const slim=()=>{const b=document.getElementById("box");return !!b&&b.clientWidth<520};
 {let was=null;addEventListener("resize",()=>{const s=slim();if(was!==null&&s!==was&&S.k.length)recompute();was=s});setTimeout(()=>{was=slim()},0)}
-function rLblX(px,w,pad){LWN=Math.max(LWN,w);const lx=L.X(S.k.length-1)+S.lblN*L.cw,mx=L.pw-w-pad;let x=Math.max(px,lx)+5;if(x>mx)x=slim()?Math.max(4,mx):Math.max(mx,L.X(S.k.length-1)+L.cw*1.2+5);return x}
+// Stelle für einen Namen rechts der Kerzen. Wird es eng, rückt er bis an die letzte Kerze heran; passt er auch dann nicht mehr ganz neben sie, kommt NaN zurück:
+// der Name verschwindet sofort, statt am Rand Buchstabe für Buchstabe abgeschnitten zu werden. Im schmalen Chart darf er die Kerzen zu einem Drittel überdecken.
+function rLblX(px,w,pad){LWN=Math.max(LWN,w);const e=L.X(S.k.length-1),mn=e+L.cw*1.2+5,mx=L.pw-w-pad,x=Math.max(px,e+S.lblN*L.cw)+5;if(x<=mx)return x;if(mn-mx>(slim()?w*.35:0))return NaN;return slim()?Math.max(4,mx):Math.max(mx,mn)}
 // Hell/Dunkel-Knopf: wechselt zwischen dem zuletzt benutzten hellen und dunklen Thema (z. B. Ozean ↔ Papier)
 const thIsDark=t=>t==="dunkel"||!!(PRESETS[t]&&PRESETS[t].dark),thIsLight=t=>t==="hell"||!!(PRESETS[t]&&!PRESETS[t].dark);
 function thIcon(){const i=document.getElementById("thIc");if(i)i.innerHTML=tIco(dark()?"uSun":"uMoon","")}
@@ -2412,7 +2414,7 @@ function bwiPaint(th){const c=xcfg("bwi"),R=BW.R,rt=$("bwRt"),tb=$("bwTb"),mt=$(
     texts.push({x:d.b2,y:d.p2,t:(d.hid?"vDiv ":"Div ")+(d.bull?"▲":"▼"),pos:d.bull?"b":"a",col:cc,tip:(d.hid?"Versteckte ":"")+(d.bull?"bullische":"bärische")+" Divergenz\nKurs: "+CC.fmt(d.p1)+" → "+CC.fmt(d.p2)+"\nRSI: "+d.r1.toFixed(1).replace(".",",")+" → "+d.r2.toFixed(1).replace(".",",")})}
   ctx.setLineDash([]);ctx.textBaseline="middle";
   for(const t of texts){ctx.font=(t.big?"700 12.5px":"600 10.5px")+' "JetBrains Mono",ui-monospace,monospace';const w=ctx.measureText(t.t).width,h=t.big?14:12,px=X(t.x),py=Y(t.y);let x,y;
-    if(t.pos==="a"){x=px-w/2;y=py-5-h/2}else if(t.pos==="b"){x=px-w/2;y=py+5+h/2}else if(t.pos==="r"){if(px>L.pw&&!liveEdge())continue;x=rLblX(px,w,4);y=py}else{x=Math.max(4,px-5-w);y=py}
+    if(t.pos==="a"){x=px-w/2;y=py-5-h/2}else if(t.pos==="b"){x=px-w/2;y=py+5+h/2}else if(t.pos==="r"){if(px>L.pw&&!liveEdge())continue;x=rLblX(px,w,4);if(x!==x)continue;y=py}else{x=Math.max(4,px-5-w);y=py}
     ctx.textAlign="left";ctx.lineWidth=3;ctx.strokeStyle=th.bg;ctx.strokeText(t.t,x,y);ctx.fillStyle=col(t.col);ctx.fillText(t.t,x,y);if(t.tip)BW.hit.push({x:x-3,y:y-h/2-3,w:w+6,h:h+6,tip:t.tip})}
   ctx.restore();
   // Tabellen
@@ -2528,7 +2530,7 @@ function bftPaint(th){const c=xcfg("bft"),R=BF.R;BF.hit=[];if(!c.on||!R||!L)retu
   for(const g in G){const a=G[g].map(t=>({...t,py:Y(t.y)})).sort((p,q)=>p.py-q.py),out=[];for(const t of a){const lst=out[out.length-1];
       if(c.lblAvoid!==false&&lst&&t.py-lst.py<12){lst.t+=" · "+t.t;lst.tip+="\n\n"+t.tip;lst.y=(lst.y+t.y)/2;lst.py=Y(lst.y)}else out.push(t)}TT=TT.concat(out)}
   for(const t of TT){const fs={winzig:9.5,klein:10.5,normal:12,gross:14}[t.sz]||10.5;ctx.font=`600 ${fs}px "JetBrains Mono",ui-monospace,monospace`;const w=ctx.measureText(t.t).width,h=fs+2,px=X(t.x),py=Y(t.y);let x,y;
-    if(t.pos==="a"){x=px-w/2;y=py-4-h/2}else if(t.pos==="b"){x=px-w/2;y=py+4+h/2}else if(t.pos==="r"){if(px>L.pw&&!liveEdge())continue;x=rLblX(px,w,4);y=py}else{x=Math.max(4,px-5-w);y=py}
+    if(t.pos==="a"){x=px-w/2;y=py-4-h/2}else if(t.pos==="b"){x=px-w/2;y=py+4+h/2}else if(t.pos==="r"){if(px>L.pw&&!liveEdge())continue;x=rLblX(px,w,4);if(x!==x)continue;y=py}else{x=Math.max(4,px-5-w);y=py}
     if(t.grp||t.pos==="r"&&(t.x>S.k.length+2)){ctx.globalAlpha=.88;ctx.fillStyle=th.bg;ctx.fillRect(x-3,y-h/2-1,w+6,h+2);ctx.globalAlpha=1}
     ctx.lineWidth=3;ctx.strokeStyle=th.bg;ctx.strokeText(t.t,x,y);ctx.fillStyle=t.col;ctx.fillText(t.t,x,y);if(t.tip)BF.hit.push({x:x-3,y:y-h/2-3,w:w+6,h:h+6,tip:t.tip})}
   ctx.restore()}
@@ -2866,7 +2868,7 @@ function bsiPaint(th){try{imPaint()}catch(e){}const c=xcfg("bsi"),R=BS.R,bt=$("b
   for(const l of R.Ls){ctx.strokeStyle=l.col;ctx.lineWidth=l.w||1;ctx.setLineDash(l.dash||[]);ctx.beginPath();ctx.moveTo(X(l.x1),Y(l.y1));ctx.lineTo(X(l.x2),Y(l.y2));ctx.stroke()}ctx.setLineDash([]);
   ctx.textBaseline="middle";ctx.textAlign="left";
   for(const t of R.Ts){const fs={winzig:9.5,klein:10.5,normal:12,gross:14}[t.sz||c.lblSz]||10.5;ctx.font=`600 ${fs}px "JetBrains Mono",ui-monospace,monospace`;const lines=String(t.t).split("\n"),w=Math.max(...lines.map(s=>ctx.measureText(s).width)),h=(fs+2)*lines.length,px=X(t.x),py=Y(t.y)+(t.pos==="b"?(t.dy||0):t.pos==="a"?-(t.dy||0):(t.dy||0));let x,y;
-    if(t.pos==="a"){x=px-w/2;y=py-5-h/2}else if(t.pos==="b"){x=px-w/2;y=py+5+h/2}else if(t.pos==="r"){if(px>L.pw&&!liveEdge())continue;x=rLblX(px,w,6);y=py}else{x=Math.max(4,px-6-w);y=py}
+    if(t.pos==="a"){x=px-w/2;y=py-5-h/2}else if(t.pos==="b"){x=px-w/2;y=py+5+h/2}else if(t.pos==="r"){if(px>L.pw&&!liveEdge())continue;x=rLblX(px,w,6);if(x!==x)continue;y=py}else{x=Math.max(4,px-6-w);y=py}
     if(t.bg||t.box){ctx.fillStyle=t.box||c.lblBg;ctx.globalAlpha=t.box?.9:.75;ctx.fillRect(x-3,y-h/2-1,w+6,h+2);ctx.globalAlpha=1}
     lines.forEach((s,q)=>{const yy=y-h/2+(fs+2)*(q+.5);if(!t.bg&&!t.box){ctx.lineWidth=3;ctx.strokeStyle=th.bg;ctx.strokeText(s,x,yy)}ctx.fillStyle=t.col;ctx.fillText(s,x,yy)});
     if(t.tip)BS.hit.push({x:x-3,y:y-h/2-3,w:w+6,h:h+6,tip:t.tip})}
@@ -2989,7 +2991,7 @@ function bsVP(th){const c=xcfg("bsi"),R=BS.R;if(!c.vpOn||!R.M.vp||!L)return;cons
   rs.addEventListener("pointermove",e=>{if(!rz)return;hSet(Math.max(70,Math.min(innerHeight*.7,rz.h+(rz.y-e.clientY))));paint()});
   const rzUp=()=>{if(rz){rz=null;LS("blcBodH",Math.round(box.getBoundingClientRect().height))}};rs.addEventListener("pointerup",rzUp);rs.addEventListener("pointercancel",rzUp)}
 </script>
-<script src="bps.js?v=11"></script>
+<script src="bps.js?v=12"></script>
 <script src="mcvd.js?v=3"></script>
 <script src="dw.js?v=13"></script>
 <script src="wl.js?v=24"></script>

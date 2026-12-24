@@ -354,7 +354,7 @@ function bpsPaint(th){const c=xcfg("bps"),R=BP.R,mt=$("bpMt"),vt=$("bpVt");BP.hi
   const hitAt=(x,y,w,h)=>{for(const r of pl.concat(ext))if(x<r.x+r.w&&x+w>r.x&&y-h/2<r.y+r.h&&y+h/2>r.y)return r;return null};
   const items=all.map(t=>{const fs=FS[t.sz]||10.5;ctx.font=`600 ${fs}px "JetBrains Mono",ui-monospace,monospace`;const lines=String(t.t).split("\n"),w=Math.max(...lines.map(s=>ctx.measureText(s).width)),h=(fs+2)*lines.length,px=X(t.x),py=Y(t.y);let x,y,cl=false;
     if(t.pos==="a"){x=px-w/2;y=py-(t.box?8:5)-h/2}else if(t.pos==="b"){x=px-w/2;y=py+(t.box?8:5)+h/2}else if(t.pos==="r"){x=rLblX(px,w,6);if(x+w>=L.pw-6)cl=true;y=py}else if(t.pos==="ar"){x=px-w;y=py-3-h/2}else if(t.pos==="br"){x=px-w;y=py+3+h/2}else{x=px-6-w;y=py}
-    return{t,fs,lines,w,h,x,y,py,cl}}).sort((a,b)=>(a.t.box?0:1)-(b.t.box?0:1)||a.y-b.y);
+    return{t,fs,lines,w,h,x,y,py,cl}}).filter(i=>i.x===i.x).sort((a,b)=>(a.t.box?0:1)-(b.t.box?0:1)||a.y-b.y);
   for(const it of items){const{t,fs,lines,w,h,py}=it;let y=it.y;
     let x=it.x;
     if(!t.box){const pad=2,maxD=h*3.2,find=(xx,dir)=>{let yy=it.y;for(let g=0;g<20;g++){const r=hitAt(xx-pad,yy,w+2*pad,h+pad);if(!r)return yy;yy=dir>0?r.y+r.h+h/2+pad+1:r.y-h/2-pad-1;if(Math.abs(yy-it.y)>maxD)return null}return null};

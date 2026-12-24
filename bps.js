@@ -28,7 +28,7 @@ const tIdx=t=>bfIdx(t);
 
 // ---------- Beschriftung (0b) ----------
 function mk(c){const F=v=>CC.fmt(v);
-  const gTxt=(gm,gp,kurz,voll,tf,p)=>{const m=gm==="0b"?c.lbMode:gm,pr=gp==="0b"?c.lbPr:gp==="an",t=m==="tf"?(tf||kurz):m==="kurz"||(typeof slim==="function"&&slim())?kurz:voll;return m==="aus"?"":(pr&&p!=null?t+" "+F(p):t)};
+  const gTxt=(gm,gp,kurz,voll,tf,p)=>{const m=gm==="0b"?c.lbMode:gm,pr=gp==="0b"?c.lbPr:gp==="an",t=m==="tf"?(tf||kurz):m==="kurz"||(typeof knapp==="function"&&knapp())?kurz:voll;return m==="aus"?"":(pr&&p!=null?t+" "+F(p):t)};
   const gSz=gs=>gs==="0b"?c.lbSz:gs;
   const gLabel=(txt,pos,x1,y1,x2,y2,col,sz,tip)=>{if(!txt)return null;const mid=pos==="m",lft=pos==="l";
     return{x:lft?x1:mid?(x1+x2)/2:x2,y:lft?y1:mid?(y1+y2)/2:y2,t:txt,col,sz,tip,pos:pos==="r"?"r":pos==="ao"?"ar":pos==="uo"?"br":mid?"a":"l"}};
@@ -269,7 +269,7 @@ function bpsCalc(){const c=xcfg("bps");BP.R=null;if(!c||!c.on||S.k.length<30)ret
     for(const[on,tfIn,st,w,ext]of slots){const tf=tfIn||S.tf;if(!on||(tfIn&&sec(tf)<=cs))continue;const hk=htf(tf,need);if(!hk||hk.length<2*c.mPiv+3)continue;
       const P=tlParams(hk,+c.mPiv||8,+c.mCnt||12,body,hk.length-2),nm=fmtTF(tf);
       for(const[o,dir]of[[P.s,1],[P.r,-1]]){if(!o||(dir===1?!c.mSup:!c.mRes))continue;const vNow=o.y1+o.s*(tNow-o.t1);if(!(vNow>0))continue;const sup=dir===1,col=sup?c.mSupC:c.mResC;
-        const tEnd=tNow+(+ext||0)*tfMs,yEnd=o.y1+o.s*(tEnd-o.t1),x1=tIdx(o.t1),xE=last+(+ext||0);mtf.push({dir,o,tf});
+        const tEnd=tNow+kExt(ext)*tfMs,yEnd=o.y1+o.s*(tEnd-o.t1),x1=tIdx(o.t1),xE=last+kExt(ext);mtf.push({dir,o,tf});
         R.Ls.push({x1,y1:o.y1,x2:xE,y2:yEnd,col,w:+w||1,dash:DASH[st]});
         const tc=typeof tlTouches==="function"?tlTouches(hk,o.t1,o.y1,o.s,sup,body):0,tcT=" · "+tc+"×",lt=M.gTxt(c.gmM,c.gmP,(sup?"HU ":"HW ")+nm,(sup?"Haupt-Unterstützung ":"Haupt-Widerstand ")+nm,nm,vNow);
         const lb=M.gLabel(lt?lt+tcT:lt,c.gmO,x1,o.y1,xE,yEnd,col,M.gSz(c.gmS),(sup?"Haupt-Unterstützung ":"Haupt-Widerstand ")+nm+" (MTF-Trendlinien): "+F(vNow)+"\n"+tc+"× berührt"+(tc>=3?" – starke Linie":" – noch schwach (ab 3× stark)"));if(lb)R.Ts.push(lb);
@@ -279,12 +279,12 @@ function bpsCalc(){const c=xcfg("bps");BP.R=null;if(!c||!c.on||S.k.length<30)ret
           else if(s0===1&&i>bI){if(sup?(k[i].h>=v-c.tRetTol*a&&k[i].c<v):(k[i].l<=v+c.tRetTol*a&&k[i].c>v)){s0=2;const cR=sup?c.mResC:c.mSupC;R.Ts.push({x:i,y:sup?k[i].h:k[i].l,pos:sup?"a":"b",box:bwA(cR,.85),col:txtOn(cR),t:"RT "+nm,sz:c.tLSz,tip:"Retest der "+nm+"-Linie: Kurs kam zurück und prallte ab.\n"+(sup?"Alte Unterstützung hält jetzt als Widerstand. Stop-Idee: über dem Retest-Hoch.":"Alter Widerstand hält jetzt als Unterstützung. Stop-Idee: unter dem Retest-Tief.")})}
             else if((sup?k[i].c>v:k[i].c<v)||i-bI>c.tRetB)s0=2}}}}}}
   // 9/10 Trendlinien des Chart-TF
-  for(const l of sim.tl||[]){const sup=l.dir===1,col=l.gray?"rgba(128,128,128,.6)":sup?c.tSupC:c.tResC,xe=(l.state<2?last:l.end)+(+c.tExt||0),ye=l.y1+l.s*(xe-l.x1),vNow=l.y1+l.s*((l.state<2?last:l.end)-l.x1);
+  for(const l of sim.tl||[]){const sup=l.dir===1,col=l.gray?"rgba(128,128,128,.6)":sup?c.tSupC:c.tResC,xe=(l.state<2?last:l.end)+kExt(c.tExt),ye=l.y1+l.s*(xe-l.x1),vNow=l.y1+l.s*((l.state<2?last:l.end)-l.x1);
     let dup=false;if(c.tDup&&mOn&&l.state<2&&last-l.x1>=0&&last-l.x1<=450){const tA=k[Math.max(0,l.x1)].t;dup=mtf.some(m=>m.dir===l.dir&&Math.abs(m.o.y1+m.o.s*(tA-m.o.t1)-l.y1)<=.5*a14&&Math.abs(m.o.y1+m.o.s*(tNow-m.o.t1)-vNow)<=.5*a14)}
     if(dup)continue;R.Ls.push({x1:l.x1,y1:l.y1,x2:xe,y2:ye,col,w:+c.tW||1,dash:DASH[l.state===0?c.tSt:c.tBSt]});
     if(l.state<2){const lb=M.gLabel(M.gTxt(c.gtM,c.gtP,"TL",sup?"Trendlinie Unterstützung":"Trendlinie Widerstand",fmtTF(S.tf),vNow),c.gtO,l.x1,l.y1,xe,ye,sup?c.tSupC:c.tResC,M.gSz(c.gtS),(sup?"Steigende Unterstützung":"Fallender Widerstand")+" ("+l.touches+" Berührungen)"+(l.state===1?" – gebrochen, Retest abwarten":""));if(lb)R.Ts.push(lb)}}
   for(const t of sim.tlLbs||[])R.Ts.push(t);
-  for(const t of sim.tl2||[]){const xe=(t.live?last:t.end)+(+c.t2Ext||0),ye=t.y1+t.s*(xe-t.x1),vNow=t.y1+t.s*((t.live?last:t.end)-t.x1);
+  for(const t of sim.tl2||[]){const xe=(t.live?last:t.end)+kExt(c.t2Ext),ye=t.y1+t.s*(xe-t.x1),vNow=t.y1+t.s*((t.live?last:t.end)-t.x1);
     R.Ls.push({x1:t.x1,y1:t.y1,x2:xe,y2:ye,col:c.t2C,w:+c.t2W||1,dash:DASH[t.live?c.t2St:c.t2BSt]});
     const lb=M.gLabel(M.gTxt(c.g2M,c.g2P,"LT",t.sup?"Langfristige Unterstützung":"Langfristiger Widerstand",fmtTF(S.tf),vNow),c.g2O,t.x1,t.y1,xe,ye,c.t2C,M.gSz(c.g2S));if(lb)R.Ts.push(lb)}
   // 11 Zonen
@@ -295,7 +295,7 @@ function bpsCalc(){const c=xcfg("bps");BP.R=null;if(!c||!c.on||S.k.length<30)ret
   if(sim.rng){const b=sim.rng,md=(b.t+b.b)/2,x2=b.x2===nc-1&&c.rMode!=="stehen"?last:b.x2;R.Xs.push({x1:b.x1,x2,y1:b.t,y2:b.b,bg:bwA(c.rCol,(100-c.rTr)/100),bc:b.fa?c.rFaC:bwA(c.rMidC,.4),bw:b.fa?2:1,dash:DASH[c.rBSt]});
     R.Ls.push({x1:b.x1,y1:md,x2,y2:md,col:c.rMidC,w:1,dash:DASH[c.rMSt]});const lb=M.gLabel(M.gTxt(c.grM,c.grP,b.fa?"FA Mitte":"Mitte",b.fa?"Fehlausbruch – Seitwärts-Mitte":"Seitwärts-Mitte","",md),c.grO,b.x1,md,x2,md,b.fa?c.rFaC:c.rMidC,M.gSz(c.grS));if(lb)R.Ts.push(lb)}
   // 13 HTF-Level
-  if(c.mH&&tfOk&&cs<sec(c.hTf)){const hk=htf(c.hTf,need);if(hk&&hk.length>=2){let j=hk.length-1;while(j>0&&hk[j].t>tNow)j--;const pv=hk[j-1];if(pv){const x1=Math.max(0,tIdx(hk[j].t)),xe=last+(+c.hExt||0),nm=fmtTF(c.hTf);
+  if(c.mH&&tfOk&&cs<sec(c.hTf)){const hk=htf(c.hTf,need);if(hk&&hk.length>=2){let j=hk.length-1;while(j>0&&hk[j].t>tNow)j--;const pv=hk[j-1];if(pv){const x1=Math.max(0,tIdx(hk[j].t)),xe=last+kExt(c.hExt),nm=fmtTF(c.hTf);
     for(const[y,kz,vl]of[[pv.h,nm+"-H",nm+"-Hoch (Vorkerze)"],[pv.l,nm+"-T",nm+"-Tief (Vorkerze)"]]){R.Ls.push({x1,y1:y,x2:xe,y2:y,col:c.hCol,w:+c.hW||1,dash:DASH[c.hSt]});const lb=M.gLabel(M.gTxt(c.ghM,c.ghP,kz,vl,nm,y),c.ghO,x1,y,xe,y,c.hCol,M.gSz(c.ghS),vl+": "+F(y));if(lb)R.Ts.push(lb)}}}}
   // 15 MTF-Tabelle
   if(mOn&&c.tbOn){const body=c.mSrc==="koerper",rows=[];for(const tf of["5m","15m","1h","4h","1d","1w"]){const ok=sec(tf)>=cs;let sv=null,rv=null;
@@ -303,9 +303,9 @@ function bpsCalc(){const c=xcfg("bps");BP.R=null;if(!c||!c.on||S.k.length<30)ret
         if(sv!=null&&(sv<=0||Math.abs(sv-C)/C*100>c.tbMax))sv=null;if(rv!=null&&(rv<=0||Math.abs(rv-C)/C*100>c.tbMax))rv=null}rows.push({tf,ok,sv,rv})}R.tbl=rows}
   // 16 VP-Level
   if(c.mV&&tfOk){const P=bpVP(c,need,tNow,cs);if(P){const lv=P.lv;
-      for(const s of P.sl){if(s.fill)R.Xs.push({x1:tIdx(s.st),x2:last+(+c.vpExt||0),y1:s.h,y2:s.l,bg:bwA(s.col,(100-c.vpFillT)/100)})}
-      lv.forEach((L0,i)=>{if(!L0||L0.y==null)return;const x1=tIdx(L0.st),xe=last+(+c.vpExt||0);R.Ls.push({x1,y1:L0.y,x2:xe,y2:L0.y,col:L0.col,w:L0.w,dash:DASH[L0.dash]});
-        if(L0.kz){const t=M.gTxt(L0.gm,L0.gp,L0.kz,L0.vz,L0.tf,L0.y);const lb=M.gLabel(t,L0.go,x1,L0.y,L0.go==="r"?xe+L0.k*(+c.vpStep||0):xe,L0.y,L0.col,M.gSz(L0.gs),L0.vz+": "+F(L0.y));if(lb)R.Ts.push(lb)}});
+      for(const s of P.sl){if(s.fill)R.Xs.push({x1:tIdx(s.st),x2:last+kExt(c.vpExt),y1:s.h,y2:s.l,bg:bwA(s.col,(100-c.vpFillT)/100)})}
+      lv.forEach((L0,i)=>{if(!L0||L0.y==null)return;const x1=tIdx(L0.st),xe=last+kExt(c.vpExt);R.Ls.push({x1,y1:L0.y,x2:xe,y2:L0.y,col:L0.col,w:L0.w,dash:DASH[L0.dash]});
+        if(L0.kz){const t=M.gTxt(L0.gm,L0.gp,L0.kz,L0.vz,L0.tf,L0.y);const lb=M.gLabel(t,L0.go,x1,L0.y,L0.go==="r"&&!knapp()?xe+L0.k*(+c.vpStep||0):xe,L0.y,L0.col,M.gSz(L0.gs),L0.vz+": "+F(L0.y));if(lb)R.Ts.push(lb)}});
       R.vt=P.rows}}
   // BP.need = alle benötigten höheren Zeitrahmen (werden jede Minute aufgefrischt); sofort laden nur, was noch fehlt
   BP.need=[...new Set(need)];if(typeof bfHtfLoad==="function"&&BP.need.some(tf=>!BF.htf[S.src+"|"+S.sym+"|"+tf]))bfHtfLoad(BP.need);
@@ -315,7 +315,7 @@ function bpsCalc(){const c=xcfg("bps");BP.R=null;if(!c||!c.on||S.k.length<30)ret
 const PNAME={tag:"laufender Tag",vtag:"Vortag",woche:"laufende Woche",vwoche:"Vorwoche","2w":"letzte 2 Wochen",monat:"laufender Monat",vmonat:"Vormonat"};
 function bpVP(c,need,tNow,cs){const day=864e5,d0=Math.floor(tNow/day)*day,wk=Math.floor((Math.floor(tNow/day)+3)/7),w0=(wk*7-3)*day,dt=new Date(tNow),m0=Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),1),pm0=Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth()-1,1);
   const X=+c.vpX||30,rng=p=>p==="tag"?[d0,Infinity]:p==="vtag"?[d0-day,d0]:p==="woche"?[w0,Infinity]:p==="vwoche"?[w0-7*day,w0]:p==="2w"?[w0-14*day,w0]:p==="monat"?[m0,Infinity]:p==="vmonat"?[pm0,m0]:[tNow-X*day,Infinity];
-  const V=typeof slim==="function"&&slim()?"V":"",pre=p=>p==="tag"?"T":p==="vtag"?V+"T":p==="woche"?"W":p==="vwoche"?V+"W":p==="2w"?"2W":p==="monat"?"M":p==="vmonat"?V+"M":X+"T",nm=p=>PNAME[p]||("letzte "+X+" Tage");
+  const V=typeof knapp==="function"&&knapp()?"V":"",pre=p=>p==="tag"?"T":p==="vtag"?V+"T":p==="woche"?"W":p==="vwoche"?V+"W":p==="2w"?"2W":p==="monat"?"M":p==="vmonat"?V+"M":X+"T",nm=p=>PNAME[p]||("letzte "+X+" Tage");
   const vis=p=>p==="tag"||p==="vtag"||p==="xt"?cs<86400:p==="woche"||p==="vwoche"||p==="2w"?cs<604800:cs<2592000;
   const auto=cs<=900?60:cs<=3600?300:cs<=14400?900:3600,LT=[["1m",60],["5m",300],["15m",900],["1h",3600],["4h",14400]];
   const calc=p=>{const[a,b]=rng(p),span=(tNow-a)/1e3+cs;let tf="4h";for(const[t,s]of LT)if(s>=auto&&s*990>=span){tf=t;break}
@@ -347,7 +347,8 @@ function bpsPaint(th){const c=xcfg("bps"),R=BP.R,mt=$("bpMt"),vt=$("bpVt");BP.hi
     if(b.tip)BP.hit.push({x:Math.max(0,x1),y:y1,w:Math.min(x2,L.pw)-Math.max(0,x1),h:Math.max(4,y2-y1),tip:b.tip,box:1})}
   for(const l of R.Ls){ctx.strokeStyle=l.col;ctx.lineWidth=l.w||1;ctx.setLineDash(l.dash||[]);ctx.beginPath();ctx.moveTo(X(l.x1),Y(l.y1));ctx.lineTo(X(l.x2),Y(l.y2));ctx.stroke()}ctx.setLineDash([]);
   ctx.textBaseline="middle";
-  const edge=liveEdge(),all=R.K.concat(R.Ts).filter(t=>t&&t.t&&t.x>=L.i0-30&&t.x<=L.i1+400&&(edge||t.pos!=="r"||X(t.x)<=L.pw)),pl=[],H=L.mainH;
+  const edge=liveEdge(),kopf=t=>String(t.t).split(" · ")[0],schon=new Set(BF.R&&BF.R.Ts&&xcfg("bft").on?BF.R.Ts.map(kopf):[]), // dieselbe Linie aus HTL und MTF nur einmal beschriften
+    all=R.K.concat(R.Ts).filter(t=>t&&t.t&&!(t.pos==="r"&&schon.has(kopf(t)))&&t.x>=L.i0-30&&t.x<=L.i1+400&&(edge||t.pos!=="r"||X(t.x)<=L.pw)),pl=[],H=L.mainH;
   // Belegte Flächen anderer Indikatoren (Beschriftungen), damit sich nichts überlagert
   const ext=(L.lbR||[]).concat(BS.hit||[],BF.hit||[],BW.hit||[]).filter(r=>r.w<L.pw*.6&&r.h<80);
   {const cr=cv.getBoundingClientRect();document.querySelectorAll("#box .ov .t,#box .ov .o,#box .ov .lg,#box .bwt:not([hidden]),#heatTab:not([hidden])").forEach(o=>{const r=o.getBoundingClientRect();if(r.width&&r.height)ext.push({x:r.left-cr.left,y:r.top-cr.top,w:r.width,h:r.height})})}

@@ -18,7 +18,7 @@ const el=()=>document.getElementById("dwDlg"),E=s=>esc(s);
 const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){if(typeof storeFail==="function")storeFail(k,v)}};
 // benannte Vorlagen je Werkzeug
 let TN=(()=>{const o={},a=ld("blcDwTN");if(a&&typeof a==="object")for(const t of Object.keys(a)){if(!/^[a-z0-9]{1,10}$/.test(t)||!a[t]||typeof a[t]!=="object")continue;o[t]={};for(const n of Object.keys(a[t]).slice(0,20))o[t][String(n).replace(/[<>"'`&]/g,"").slice(0,30)]=dwStyle(a[t][n])}return o})();
-const STYLEKEYS=["col","fill","cTp","cSl","w","ds","extL","extR","lbl","bg","nolab","fpx","ftl","fext","fgz","fop","amt","lev","fs","vr","vva","lv","vis","lite"];
+const STYLEKEYS=["col","fill","cTp","cSl","w","ds","extL","extR","lbl","bg","nolab","fpx","ftl","fext","fgz","fop","zeit","amt","lev","fs","vr","vva","lv","vis","lite"];
 const styleOf=d=>JSON.parse(JSON.stringify(dwStyle(d)));
 function applyStyle(d,st){STYLEKEYS.forEach(k=>delete d[k]);delete d.ext;Object.assign(d,JSON.parse(JSON.stringify(st)));if(!HEX.test(d.col))d.col="#f0a33a";if(!d.w)d.w=2}
 
@@ -68,6 +68,7 @@ function tabStil(d){const t=d.type;let h="";
   if(t==="abc"||t==="w5")h+=row("Beschriftung",chk("nolab!","Punkte beschriften (0, A, B … / 1–5)",!d.nolab));
   if(t==="vpr")h+=row("Zeilen",`<input type="number" data-k="vr" data-n="1" min="10" max="300" step="1" value="${d.vr||40}">`)+row("Value Area %",`<input type="number" data-k="vva" data-n="1" min="10" max="100" step="1" value="${d.vva||70}">`);
   if(NOCOL.includes(t)&&t!=="pos")h+=`<div class="hint">Dieses Werkzeug färbt sich selbst (blau = steigend, rot = fallend). Einstellbar sind Koordinaten und Sichtbarkeit.</div>`;
+  if(t!=="emoji"&&t!=="table"){h+=row("Datum / Uhrzeit",chk("zeit","an den Ansatzpunkten zeigen",d.zeit!==false));if(typeof dwWann==="function")h+=`<div class="hint">${E(dwWann(d))}</div>`}
   return h}
 // Kerzen-Nummer wie in TradingView: 0 = letzte Kerze, 20 = zwanzig Kerzen zurück, negative Zahl = in der Zukunft. Pfeil hoch/runter verschiebt um eine Kerze.
 const bOut=t=>Math.round(S.k.length-1-CC.tIdx(S.k,t,S.tf)),bIn=v=>{const n=num(v);return n==null?null:CC.idxT(S.k,S.k.length-1-Math.round(n),S.tf)};
@@ -99,7 +100,7 @@ function onInput(e){const t=e.target,d=cur;if(!d)return;const ds=t.dataset;
   if(ds.k){let k=ds.k,inv=false;if(k.endsWith("!")){k=k.slice(0,-1);inv=true}
     if(t.type==="checkbox"){const on=inv?!t.checked:t.checked;
       if(k==="extL"||k==="extR"){const o=d.ext&&d.extL==null&&d.extR==null,l=d.pts[1]&&d.pts[1].t<d.pts[0].t;if(o){d.extL=!!l;d.extR=!l}delete d.ext;d[k]=on;if(!d.extL)delete d.extL;if(!d.extR)delete d.extR;if(d.extL==null&&d.extR==null)d.extL=false}
-      else if(k==="fpx"||k==="ftl"){if(on)delete d[k];else d[k]=false}
+      else if(k==="fpx"||k==="ftl"||k==="zeit"){if(on)delete d[k];else d[k]=false}
       else{if(on)d[k]=true;else delete d[k]}}
     else if(t.type==="color"){if(HEX.test(t.value))d[k]=t.value}
     else if(ds.n){const n=num(t.value);if(n==null||(k!=="w"&&n<=0&&k!=="fop"&&k!=="lx"&&k!=="ly")||((k==="lx"||k==="ly")&&!n))delete d[k];else d[k]=k==="w"?Math.max(1,Math.min(4,Math.round(n))):n;if(k==="w"&&!d.w)d.w=2}

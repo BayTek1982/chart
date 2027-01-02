@@ -461,7 +461,7 @@ html.emb .ov .t{font-size:.86rem}html.emb .ov .o,html.emb .ov .lg{font-size:.66r
 
 <script src="gz-core.js?v=3"></script>
 <script src="ex.js?v=6"></script>
-<script src="chart-core.js?v=68"></script>
+<script src="chart-core.js?v=69"></script>
 <script src="tools2.js?v=1"></script>
 <script>
 "use strict";
@@ -815,7 +815,7 @@ function emoPick(anchor){let m=$("emoP");if(m){m.remove();return}m=document.crea
   setTimeout(()=>document.addEventListener("pointerdown",function cl(e){if(!m.isConnected||!m.contains(e.target)){if(m.isConnected&&!e.target.closest('[data-tool="emoji"]'))m.remove();document.removeEventListener("pointerdown",cl)}}),0)}
 // ---------- Kopieren / Einfügen von Zeichnungen (Strg+C / Strg+V oder Rechtsklick) ----------
 let CLIP=null;
-function dwPaste(t,p){if(!CLIP)return;const d=JSON.parse(CLIP),dt=t!=null?t-d.pts[0].t:(KSTEP[S.tf]||36e5)*5,dp=p!=null?p-d.pts[0].p:0;d.id=nid();delete d.at;delete d.lock;delete d.hide;if(window.dwVisHere){const v=S.dwTf?dwVisHere():null;if(v)d.vis=v;else delete d.vis}d.pts=d.pts.map(q=>({t:q.t+dt,p:q.p+dp}));if(d.tp!=null)d.tp+=dp;if(d.sl!=null)d.sl+=dp;if(d.t2!=null)d.t2+=dt;S.dw.push(d);S.sel=d.id;saveDw();renderEbar();paint()}
+function dwPaste(t,p){if(!CLIP)return;const d=JSON.parse(CLIP),dt=t!=null?t-d.pts[0].t:(KSTEP[S.tf]||36e5)*5,dp=p!=null?p-d.pts[0].p:0;d.id=nid();delete d.at;delete d.tf;delete d.lock;delete d.hide;if(window.dwVisHere){const v=S.dwTf?dwVisHere():null;if(v)d.vis=v;else delete d.vis}d.pts=d.pts.map(q=>({t:q.t+dt,p:q.p+dp}));if(d.tp!=null)d.tp+=dp;if(d.sl!=null)d.sl+=dp;if(d.t2!=null)d.t2+=dt;S.dw.push(d);S.sel=d.id;saveDw();renderEbar();paint()}
 document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea,select")||!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
   if(k==="c"&&S.sel){const d=S.dw.find(z=>z.id===S.sel);if(d){CLIP=JSON.stringify(d);toast("Zeichnung kopiert – Strg+V fügt sie ein")}}
   if(k==="v"&&CLIP){e.preventDefault();const c=S.cross&&L&&S.cross.x<=L.pw&&S.cross.y<L.mainH?toPt(S.cross.x,S.cross.y):null;dwPaste(c&&c.t,c&&c.p)}});
@@ -839,7 +839,7 @@ setTimeout(()=>cv.addEventListener("contextmenu",e=>{if(!L||!S.k.length)return;e
     renderEbar();paint()}}),0);
 // „Kerze 24.12. 14:15 · gezeichnet 29.12. 20:10“
 const dwWann=d=>{const f=t=>new Date(t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}),t=[...new Set(d.pts.length>2?[d.pts[0].t,d.pts[d.pts.length-1].t]:d.pts.map(q=>q.t))];
-  return"Kerze "+t.map(x=>CC.zeitTxt(x,S.k)).join(" – ")+(d.at>0?" · gezeichnet "+f(d.at):"")};
+  return"Kerze "+t.map(x=>CC.zeitTxt(x,S.k,d.tf)).join(" – ")+" · "+(d.tf===""?"Zeitrahmen unbekannt":"auf "+CC.tfTxt(d.tf||S.tf))+(d.at>0?" · gezeichnet "+f(d.at):"")};
 function otDraw(){const p=$("otree");if(!p)return;const F2=v=>CC.fmt(v*S.F),ds=S.dw.slice().reverse();
   let h=`<div class="hd" title="Ziehen = verschieben · Doppelklick = zurück an den Standardplatz"><b>⠿ 🗂 Objektbaum · ${esc(S.sym)}</b><span class="ur"><button data-o="undo" title="Rückgängig (Strg+Z)">↶</button><button data-o="redo" title="Wiederholen (Strg+Y)">↷</button><button data-o="x" title="Schließen">✕</button></span></div><h4>Zeichnungen (${ds.length})</h4>`;
   h+=ds.length?ds.map(d=>`<div class="r${d.hide?" off":""}${S.sel===d.id?" sel":""}"><span class="n" data-o="sel:${d.id}" title="Antippen = auswählen und hinspringen"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${/^#[0-9a-f]{6}$/i.test(d.col)?d.col:"#f0a33a"};margin-right:6px"></i>${esc(DWN[d.type]||d.type)} <small>${F2(d.pts[0].p)}${d.text?" · "+esc(d.text.slice(0,20)):""}</small><small class="otZ">${dwWann(d)}</small></span><button data-o="eye:${d.id}" title="${d.hide?"Einblenden":"Ausblenden"}">${d.hide?"🚫":"👁"}</button><button data-o="lock:${d.id}" title="${d.lock?"Entsperren":"Sperren"}">${d.lock?"🔒":"🔓"}</button><button data-o="del:${d.id}" title="Löschen">🗑</button></div>`).join(""):`<p class="wlE">Keine Zeichnungen.</p>`;
@@ -1310,7 +1310,10 @@ function dwtSet(d,k){if(d.type==="pos")return;const t=DWT[d.type]||(DWT[d.type]=
 function dwClean(a){const col=/^#[0-9a-f]{6}$/i,num=v=>typeof v==="number"&&isFinite(v);if(!Array.isArray(a))return[];
   return a.filter(d=>d&&typeof d==="object"&&typeof d.type==="string"&&/^[a-z0-9]{1,10}$/.test(d.type)&&Array.isArray(d.pts)&&d.pts.length&&d.pts.length<=700&&d.pts.every(q=>q&&num(q.t)&&num(q.p))&&(d.type!=="pos"||(num(d.tp)&&num(d.sl)&&num(d.t2)))).slice(0,300).map(d=>{
     const o={id:String(d.id||"").replace(/[^a-z0-9]/gi,"").slice(0,12)||nid(),type:d.type,col:col.test(d.col)?d.col:"#f0a33a",w:Math.max(1,Math.min(4,Math.round(+d.w)||2)),pts:d.pts.map(q=>({t:q.t,p:q.p}))};
-    Object.assign(o,dwStyle(d));for(const k of["tp","sl","t2","off","ref"])if(num(d[k]))o[k]=d[k];if(typeof d.text==="string")o.text=d.text.slice(0,400);for(const q of["lx","ly"])if(num(d[q])&&Math.abs(d[q])<=4000&&d[q])o[q]=Math.round(d[q]);for(const k of["ext","lock","alarm","alarmOnce"])if(d[k]===true)o[k]=true;if(d.mid===false)o.mid=false;if((d.live===0||d.live===1)&&o.pts[d.live])o.live=d.live;if(d.hide===true)o.hide=true;if(d.zeit===false)o.zeit=false;o.at=num(d.at)&&d.at>0?d.at:0;return o})}
+    Object.assign(o,dwStyle(d));for(const k of["tp","sl","t2","off","ref"])if(num(d[k]))o[k]=d[k];if(typeof d.text==="string")o.text=d.text.slice(0,400);for(const q of["lx","ly"])if(num(d[q])&&Math.abs(d[q])<=4000&&d[q])o[q]=Math.round(d[q]);for(const k of["ext","lock","alarm","alarmOnce"])if(d[k]===true)o[k]=true;if(d.mid===false)o.mid=false;if((d.live===0||d.live===1)&&o.pts[d.live])o.live=d.live;if(d.hide===true)o.hide=true;if(d.zeit===false)o.zeit=false;o.at=num(d.at)&&d.at>0?d.at:0;o.tf=dwTfOf(d);return o})}
+// d.tf = Zeitrahmen, auf dem die Zeichnung angesetzt wurde ("" = unbekannt). Ältere Zeichnungen: nur übernehmen, wenn sie auf genau einem Zeitrahmen sichtbar sind und ihre Zeiten dort auf Kerzen fallen.
+function dwTfOf(d){if(typeof d.tf==="string")return/^\d{1,4}[mhdwM]$/.test(d.tf)?d.tf:"";const v=d.vis&&typeof d.vis==="object"?Object.entries(d.vis):[];if(v.length!==1||!Array.isArray(v[0][1])||v[0][1][0]!==v[0][1][1])return"";
+  const tf=v[0][1][0]+v[0][0],ms=KSTEP[tf];return ms&&(ms>864e5||d.pts.every(q=>q.t%ms===0))?tf:""}
 // Rückgängig / Wiederholen für Zeichnungen: jeder gespeicherte Stand kommt auf einen Stapel (je Coin, bis 60 Schritte, gilt bis zum Coin-Wechsel oder Neuladen)
 const UNDO={key:"",st:[],i:-1};
 function undoPush(){const j=JSON.stringify(S.dw),k=dwKey();if(UNDO.key!==k){UNDO.key=k;UNDO.st=[j];UNDO.i=0;return}if(UNDO.st[UNDO.i]===j)return;
@@ -1319,7 +1322,7 @@ function dwUndo(dir){if(S.pend||S.dwd)return;const n=UNDO.i+dir;if(UNDO.key!==dw
   UNDO.i=n;const keep=S.sel;S.dw=JSON.parse(UNDO.st[n]);S.sel=keep&&S.dw.some(z=>z.id===keep)?keep:null;S.dwShared=false;LS(dwKey(),S.dw);if($("ebar"))$("ebar").dataset.id="";paint();toast(dir<0?"Rückgängig":"Wiederholt")}
 function loadDw(){if(S.hashDw){S.dw=dwClean(S.hashDw);S.hashDw=null;S.dwShared=true}else{S.dw=dwClean(LS(dwKey())||[]);S.dwShared=false}S.sel=null;S.pend=null;UNDO.key="";undoPush()}
 // d.at = wann gezeichnet (neue Zeichnungen bekommen die jetzige Zeit; 0 = unbekannt, weil vor dieser Funktion gezeichnet)
-function saveDw(){for(const d of S.dw)if(d.at===undefined)d.at=Date.now();setTimeout(otDraw,0);S.dwShared=false;LS(dwKey(),S.dw);undoPush()}
+function saveDw(){for(const d of S.dw){if(d.at===undefined)d.at=Date.now();if(d.tf===undefined)d.tf=S.tf}setTimeout(otDraw,0);S.dwShared=false;LS(dwKey(),S.dw);undoPush()}
 const nid=()=>Math.random().toString(36).slice(2,9);
 // gespeichert wird in Originalwährung, angezeigt in der aktuellen
 // Zusatz zu den Zeichnungen: Datum/Uhrzeit der Punkte an der unteren Achse (gewählte oder gerade gesetzte Zeichnung) und die Mehrfach-Auswahl
@@ -1418,7 +1421,7 @@ function dwMove(x,y,pressed){if(!L)return false;
   return false}
 function dwUp(x,y){if(DEMO.on){DEMO.on=false;return true}if(S.dwd&&S.dwd.mode==="brush"){const d=S.dwd.d;S.dwd=null;if(d.pts.length<2)S.dw=S.dw.filter(z=>z!==d);else{S.sel=d.id;saveDw()}S.tool=null;renderTools();paint();return true}
   if(S.pend&&S.dwd&&S.dwd.mode==="new"){const moved=S.dwd.moved;S.dwd=null;if(moved){const d=S.pend;if(d.pts.length<NEED[d.type]){d.pts.push({...d.pts[d.pts.length-1]});paint();return true}S.pend=null;S.tool=null;S.sel=d.id;saveDw();renderTools();paint()}return true}
-  if(S.dwd){const g=S.dwd;S.dwd=null;if(g.moved)saveDw();return true}return false}
+  if(S.dwd){const g=S.dwd;S.dwd=null;if(g.moved){const d=S.dw.find(z=>z.id===g.id);if(d&&g.orig&&d.pts.some((q,i)=>!g.orig.pts[i]||q.t!==g.orig.pts[i].t))d.tf=S.tf;saveDw()}return true}return false}
 const DWN0={tl:"Trendlinie",hl:"Horizontale Linie",ray:"Strahl",vl:"Vertikale Linie",rect:"Rechteck",text:"Text",fib:"Fibonacci",pos:"Position",measure:"Messen",chan:"Kanal",arrow:"Pfeil",ell:"Kreis",brush:"Pinsel",fibx:"Fib-Erweiterung",prange:"Preisbereich",drange:"Datumsbereich",abc:"Wellen 0-A-B-C",w5:"Impulswelle 1-5",info:"Info-Linie",note:"Sprechblase",vpr:"Volumenprofil",plabel:"Preis-Label",aup:"Pfeil nach oben",adn:"Pfeil nach unten",tri:"Dreieck",abcd:"ABCD-Muster",xabcd:"XABCD-Muster",hs:"Kopf-Schulter",xline:"Verlängerte Linie",hlt:"Leuchtstift"};
 const DWN=Object.assign({},DWN0,Object.fromEntries(TOOLDEF.map(t=>[t[0],t[2].replace(/ \(.*$/,"")])),{tl:"Trendlinie",note:"Sprechblase",measure:"Messen",vpr:"Volumenprofil"});
 function renderEbar(){const b=$("ebar"),d=S.dw.find(z=>z.id===S.sel);if(!d){b.hidden=true;return}b.hidden=false;
@@ -3003,7 +3006,7 @@ function bsVP(th){const c=xcfg("bsi"),R=BS.R;if(!c.vpOn||!R.M.vp||!L)return;cons
 </script>
 <script src="bps.js?v=13"></script>
 <script src="mcvd.js?v=3"></script>
-<script src="dw.js?v=14"></script>
+<script src="dw.js?v=15"></script>
 <script src="wl.js?v=24"></script>
 <script src="al.js?v=7"></script>
 <script src="split.js?v=1"></script>

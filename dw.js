@@ -68,7 +68,10 @@ function tabStil(d){const t=d.type;let h="";
   if(t==="abc"||t==="w5")h+=row("Beschriftung",chk("nolab!","Punkte beschriften (0, A, B … / 1–5)",!d.nolab));
   if(t==="vpr")h+=row("Zeilen",`<input type="number" data-k="vr" data-n="1" min="10" max="300" step="1" value="${d.vr||40}">`)+row("Value Area %",`<input type="number" data-k="vva" data-n="1" min="10" max="100" step="1" value="${d.vva||70}">`);
   if(NOCOL.includes(t)&&t!=="pos")h+=`<div class="hint">Dieses Werkzeug färbt sich selbst (blau = steigend, rot = fallend). Einstellbar sind Koordinaten und Sichtbarkeit.</div>`;
-  if(t!=="emoji"&&t!=="table"){h+=row("Datum / Uhrzeit",chk("zeit","an den Ansatzpunkten zeigen",d.zeit!==false));if(typeof dwWann==="function")h+=`<div class="hint">${E(dwWann(d))}</div>`}
+  if(t!=="emoji"&&t!=="table"){h+=row("Datum / Uhrzeit",chk("zeit","an den Ansatzpunkten zeigen",d.zeit!==false));if(typeof dwWann==="function")h+=`<div class="hint">${E(dwWann(d))}</div>`;
+    const ks=Object.keys(KSTEP).sort((a,b)=>KSTEP[a]-KSTEP[b]),tf=d.tf===undefined?S.tf:d.tf,ms=KSTEP[tf];if(tf&&!ks.includes(tf))ks.push(tf);
+    h+=row("Gezeichnet auf",`<select data-k="tf"><option value="" ${tf?"":"selected"}>unbekannt</option>${ks.map(k=>`<option value="${E(k)}" ${k===tf?"selected":""}>${E(CC.tfTxt(k))}</option>`).join("")}</select>`);
+    if(ms>6e4&&ms<864e5){const u=x=>new Date(x).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}),a=d.pts[0].t;h+=`<div class="hint">Die ${E(CC.tfTxt(tf))}-Kerze am ersten Punkt geht von ${u(a)} bis ${u(a+ms)} Uhr. Auf kleineren Zeitrahmen sitzt der Docht irgendwo in dieser Zeit, die Zeichnung beginnt aber am Anfang der Kerze.</div>`}}
   return h}
 // Kerzen-Nummer wie in TradingView: 0 = letzte Kerze, 20 = zwanzig Kerzen zurück, negative Zahl = in der Zukunft. Pfeil hoch/runter verschiebt um eine Kerze.
 const bOut=t=>Math.round(S.k.length-1-CC.tIdx(S.k,t,S.tf)),bIn=v=>{const n=num(v);return n==null?null:CC.idxT(S.k,S.k.length-1-Math.round(n),S.tf)};
@@ -111,12 +114,13 @@ function onInput(e){const t=e.target,d=cur;if(!d)return;const ds=t.dataset;
     else if(k==="crvIn"){if(t.value==="")delete d.crvIn;else d.crvIn=false}
     else if(k==="crvX"){if(t.value==="l")delete d.crvX;else d.crvX=t.value}
     else if(k==="fext"){if(t.value)d.fext=t.value;else delete d.fext}
+    else if(k==="tf"){d.tf=t.value;return upd()}
     else if(k==="fgz"){if(t.value)d.fgz=t.value;else delete d.fgz}
     return upd(true)}
   if(ds.lv!=null){if(!d.lv||!d.lv.length)d.lv=fibRows(d).map(l=>({...l}));const l=d.lv[+ds.lv];if(!l)return;
     if(ds.f==="on"){l.on=t.checked;t.closest(".lvr").classList.toggle("off",!l.on)}else if(ds.f==="v"){const n=num(t.value);if(n!=null&&n>=-20&&n<=50)l.v=n}else if(ds.f==="c"&&HEX.test(t.value))l.c=t.value;
     return upd(true)}
-  if(ds.pt!=null){const q=d.pts[+ds.pt];if(!q)return;if(ds.f==="p"){const n=pIn(t.value);if(n!=null)q.p=n}else{const n=bIn(t.value);if(n!=null){q.t=n;const o=el().querySelector(`[data-dt="p${+ds.pt}"]`);if(o)o.textContent=dTxt(n)}}return upd(true)}
+  if(ds.pt!=null){const q=d.pts[+ds.pt];if(!q)return;if(ds.f==="p"){const n=pIn(t.value);if(n!=null)q.p=n}else{const n=bIn(t.value);if(n!=null){q.t=n;d.tf=S.tf;const o=el().querySelector(`[data-dt="p${+ds.pt}"]`);if(o)o.textContent=dTxt(n)}}return upd(true)}
   if(ds.x){if(ds.x==="t2"){const n=bIn(t.value);if(n!=null){d.t2=n;const o=el().querySelector('[data-dt="t2"]');if(o)o.textContent=dTxt(n)}}else{const n=pIn(t.value);if(n!=null)d[ds.x]=n}return upd(true)}
   if(ds.vs){const rows=[...el().querySelectorAll(".vsr")],v={};let all=true;rows.forEach(r=>{const k=r.querySelector("[data-f=on]").dataset.vs,on=r.querySelector("[data-f=on]").checked,a=Math.max(1,Math.round(num(r.querySelector("[data-f=a]").value)||1)),b=Math.max(a,Math.round(num(r.querySelector("[data-f=b]").value)||a));
       r.classList.toggle("off",!on);if(on)v[k]=[a,b];if(!on||a>VDEF[k][0]||b<VDEF[k][1])all=false});

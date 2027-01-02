@@ -621,8 +621,10 @@ function dwHit(d,L,k,tf,x,y){const {X,Y}=dwXY(L,k,tf),p=d.pts,tol=7;
     case"pos":{const x1=X(p[0].t),x2=X(d.t2),ys=[Y(d.tp),Y(d.sl)];return x>=Math.min(x1,x2)&&x<=Math.max(x1,x2)&&y>=Math.min(...ys)&&y<=Math.max(...ys)}
     default:{const xs=[X(p[0].t),X(p[1].t)],ys=[Y(p[0].p),Y(p[1].p)];return x>=Math.min(...xs)-tol&&x<=Math.max(...xs)+tol&&y>=Math.min(...ys)-tol&&y<=Math.max(...ys)+tol}}}
 // Datum und Uhrzeit der Kerze, an der eine Zeichnung angesetzt ist (Ortszeit; Jahr nur, wenn es nicht das laufende ist; ab Tageskerzen ohne Uhrzeit)
-function zeitTxt(t,k){const d=new Date(t);if(!isFinite(d.getTime()))return"";const z=n=>String(n).padStart(2,"0"),n=k.length,tag=n>2&&Math.min(k[n-1].t-k[n-2].t,k[1].t-k[0].t)>=864e5,j=d.getFullYear()!==new Date().getFullYear();
+function zeitTxt(t,k,tf){const d=new Date(t);if(!isFinite(d.getTime()))return"";const z=n=>String(n).padStart(2,"0"),n=k.length,tag=tf&&TFMS[tf]?TFMS[tf]>=864e5:n>2&&Math.min(k[n-1].t-k[n-2].t,k[1].t-k[0].t)>=864e5,j=d.getFullYear()!==new Date().getFullYear();
   return z(d.getDate())+"."+z(d.getMonth()+1)+"."+(j||tag?String(d.getFullYear()).slice(2):"")+(tag?"":" "+z(d.getHours())+":"+z(d.getMinutes()))}
+// Name des Zeitrahmens, auf dem gezeichnet wurde: 4h -> 4H, 15m bleibt (wie auf den Knöpfen oben)
+const tfTxt=tf=>tf?String(tf).replace(/[hdw]$/,c=>c.toUpperCase()):"";
 const OHNEZ=new Set(["emoji","table"]),BUCHST=new Set(["abc","w5","abcd","xabcd","hs","tripat","drives","ewtri","ewwxy","ewwxz"]); // BUCHST: Buchstabe am Punkt, die Zeit rückt weiter weg
 function drawDrawings(ctx,L,k,tf,list,sel,th,zeit){if(!L||!list||!list.length)return;const {X,Y}=dwXY(L,k,tf),pw=L.pw;
   ctx.save();ctx.beginPath();ctx.rect(0,0,pw,L.mainH);ctx.clip();
@@ -739,22 +741,22 @@ function drawDrawings(ctx,L,k,tf,list,sel,th,zeit){if(!L||!list||!list.length)re
         ln(x1,y1,x2,y2,c,w,ds);ln(x1,y1+o,x2,y2+o,c,w,ds);ln(x1,y1+o/2,x2,y2+o/2,ra(c,.5),1,[4,4]);break}}
     if(d.lock&&sel===d.id){ctx.font="12px system-ui";ctx.textAlign="left";ctx.fillStyle=c;ctx.fillText("🔒",X(p[0].t)+6,Y(p[0].p)-12)}
     if(sel===d.id&&!d.lock){dwHandles(d,L,k,tf).forEach(h=>{ctx.fillStyle=th.bg;ctx.strokeStyle=c;ctx.lineWidth=2;ctx.setLineDash([]);ctx.beginPath();{const r=COARSE?9:5.5;if(h.s)ctx.rect(h.x-r,h.y-r,2*r,2*r);else ctx.arc(h.x,h.y,r,0,7)}ctx.fill();ctx.stroke()})}});
-  if(zeit!==false&&k.length)zeiten(ctx,L,k,list,sel,th,X,Y);
+  if(zeit!==false&&k.length)zeiten(ctx,L,k,tf,list,sel,th,X,Y);
   ctx.restore()}
 // Zeit-Schildchen an den Ansatzpunkten: bis 2 Punkte alle, bei mehr der erste und der letzte (gewählt: alle bis 7). Ein kleiner Punkt zeigt die genaue Stelle.
 // Ist der Ansatz links aus dem Bild gelaufen, die Linie aber noch zu sehen, steht die Zeit mit „◂“ am linken Rand. Schildchen weichen einander aus.
-function zeiten(ctx,L,k,list,sel,th,X,Y){const pw=L.pw,bel=[],q0=[];ctx.setLineDash([]);
-  list.forEach(d=>{const p=d.pts;if(!p||!p.length||d.zeit===false||OHNEZ.has(d.type))return;const an=sel===d.id,c=d.col||"#f0a33a";
+function zeiten(ctx,L,k,tf,list,sel,th,X,Y){const pw=L.pw,bel=[],q0=[];ctx.setLineDash([]);
+  list.forEach(d=>{const p=d.pts;if(!p||!p.length||d.zeit===false||OHNEZ.has(d.type))return;const an=sel===d.id,c=d.col||"#f0a33a",dt=d.tf===undefined?tf:d.tf;
     let ix=d.type==="pos"?(d.ref!=null?[]:[0]):d.type==="brush"||d.type==="hlt"?[0]:p.length<=2||(an&&p.length<=7)?p.map((_,i)=>i):[0,p.length-1];
     const T=new Set();ix.forEach(i=>{const q=p[i];if(!q||(T.has(q.t)&&p.length>1))return;T.add(q.t);let x=X(q.t),y=Y(q.p),rand=false;
       if(x<-2){if(i)return;let yy=null;if(d.type==="hl"||d.type==="ray"||d.type==="xl")yy=y;else if((d.type==="tl"||d.type==="ray2")&&p[1]){const x2=X(p[1].t),y2=Y(p[1].p);if(x2>0||d.extR)yy=y+(y2-y)*(0-x)/((x2-x)||1)}if(yy==null)return;x=0;y=yy;rand=true}
-      if(x>pw+2||y<-4||y>L.mainH+4)return;const nb=[p[i-1],p[i+1]].filter(Boolean),oben=nb.length&&d.type!=="brush"&&d.type!=="hlt"?nb.every(o=>q.p>=o.p):false;q0.push({t:(rand?"◂ ":"")+zeitTxt(q.t,k),x,y,oben,rand,c,an,bu:BUCHST.has(d.type)&&!d.nolab})})});
+      if(x>pw+2||y<-4||y>L.mainH+4)return;const nb=[p[i-1],p[i+1]].filter(Boolean),oben=nb.length&&d.type!=="brush"&&d.type!=="hlt"?nb.every(o=>q.p>=o.p):false;q0.push({t:(rand?"◂ ":"")+zeitTxt(q.t,k,dt)+(dt?" · "+tfTxt(dt):""),x,y,oben,rand,c,an,bu:BUCHST.has(d.type)&&!d.nolab})})});
   ctx.font='600 9.5px "JetBrains Mono",ui-monospace,monospace';ctx.textAlign="left";ctx.textBaseline="middle";const h=12;
   q0.sort((a,b)=>(b.an?1:0)-(a.an?1:0)).forEach(z=>{const w=ctx.measureText(z.t).width+6,ab=z.an?(z.bu?46:34):z.rand?9:z.bu?28:12,x=Math.max(2,Math.min(pw-w-2,z.rand?2:z.x-w/2));let y=null;
     for(const s of z.oben?[-1,1]:[1,-1]){for(let r=0;r<4&&y==null;r++){const yy=z.y+s*(ab+r*(h+1));if(yy<h/2+1||yy>L.mainH-h/2-1)break;if(!bel.some(b=>x<b.x+b.w&&x+w>b.x&&Math.abs(yy-b.y)<h))y=yy}if(y!=null)break}
     if(y==null)return;bel.push({x,y,w});if(!z.rand&&!z.an){ctx.fillStyle=z.c;ctx.beginPath();ctx.arc(z.x,z.y,2.6,0,7);ctx.fill()}
     ctx.globalAlpha=.82;ctx.fillStyle=th.bg;ctx.fillRect(x,y-h/2,w,h);ctx.globalAlpha=1;ctx.fillStyle=z.c;ctx.fillText(z.t,x+3,y+.5)})}
 
-return{coarse:COARSE,addTf:(k,ms,base)=>{TFMS[k]=ms;PIV[k]=PIV[base]||10},heatPal:t=>{PALTV=!!t},dfLevels,DEF,PIV,THEME,withDefaults,compute,draw,summary,fmt,tlab,vprofile,rkCol,heatCol,heatTxt,tIdx,idxT,zeitTxt,drawDrawings,dwHandles,dwHit,LBOX,DFIB,FIBX};
+return{coarse:COARSE,addTf:(k,ms,base)=>{TFMS[k]=ms;PIV[k]=PIV[base]||10},heatPal:t=>{PALTV=!!t},dfLevels,DEF,PIV,THEME,withDefaults,compute,draw,summary,fmt,tlab,vprofile,rkCol,heatCol,heatTxt,tIdx,idxT,zeitTxt,tfTxt,drawDrawings,dwHandles,dwHit,LBOX,DFIB,FIBX};
 })();
 if(typeof module!=="undefined")module.exports=CC;
